@@ -3,16 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>شاشة المطبخ والكاشير — التحقق من شام كاش</title>
+  <title>شاشة المطبخ والكاشير — التحقق والبيجر</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Cairo', sans-serif; background-color: #0f172a; }
-  </style>
+  <style>body { font-family: 'Cairo', sans-serif; background-color: #0f172a; }</style>
 </head>
 <body class="text-slate-100 min-h-screen">
 
-  <!-- شاشة تسجيل الدخول بقوقل -->
+  <!-- تسجيل الدخول بقوقل -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center space-y-5 shadow-xl">
       <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto font-extrabold text-xl border border-emerald-500/30">
@@ -20,76 +18,85 @@
       </div>
       <div>
         <h1 class="text-xl font-extrabold text-white">لوحة الكاشير والمطبخ</h1>
-        <p class="text-xs text-slate-400 mt-1">سجّل الدخول بحساب Google المصرّح له لإدارة الطلبات ومطابقة تحويلات شام كاش.</p>
+        <p class="text-xs text-slate-400 mt-1">سجّل الدخول بحساب Google لمطابقة إيصالات شام كاش وإدارة بيجر الطلبات.</p>
       </div>
-      <button id="googleLoginBtn" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-3 transition text-sm">
-        <span>تسجيل الدخول باستخدام Google</span>
+      <button id="googleLoginBtn" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-bold py-3 px-4 rounded-xl transition text-sm">
+        تسجيل الدخول باستخدام Google
       </button>
       <p id="authErrorMsg" class="text-xs text-rose-400 hidden"></p>
     </div>
   </div>
 
-  <!-- لوحة التحكم بعد تسجيل الدخول -->
-  <div id="dashboardScreen" class="hidden max-w-5xl mx-auto px-4 py-6 space-y-6">
+  <!-- لوحة التحكم -->
+  <div id="dashboardScreen" class="hidden max-w-6xl mx-auto px-4 py-6 space-y-6">
     
     <header class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <h1 class="font-extrabold text-lg text-white">شاشة استقبال الطلبات — الكاشير</h1>
+          <h1 class="font-extrabold text-lg text-white">شاشة الكاشير والمطبخ — إدارة الإيصالات والبيجر</h1>
         </div>
         <p id="userEmailBadge" class="text-xs text-slate-400 mt-0.5"></p>
       </div>
 
       <div class="flex items-center gap-2">
+        <a href="track.html" target="_blank" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-lg transition">
+          بيجر التتبع ↗
+        </a>
         <a href="menu.html" target="_blank" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-lg transition">
-          فتح المنيو ↗
+          المنيو ↗
         </a>
         <button id="logoutBtn" class="text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 px-3 py-2 rounded-lg transition">
-          تسجيل الخروج
+          خروج
         </button>
       </div>
     </header>
 
-    <!-- فلاتر الحالة -->
+    <!-- فلاتر مراحل العمل -->
     <div class="flex flex-wrap gap-2 text-xs font-bold">
       <button data-filter="PENDING_VERIFICATION" class="filter-btn bg-amber-500 text-slate-950 px-4 py-2 rounded-xl transition">
-        بانتظار التحقق (<span id="countPending">0</span>)
+        1. بانتظار التحقق (<span id="countPending">0</span>)
       </button>
-      <button data-filter="CONFIRMED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
-        مؤكدة (<span id="countConfirmed">0</span>)
+      <button data-filter="ACTIVE_KITCHEN" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
+        2. نشطة بالمطبخ والبيجر (<span id="countActive">0</span>)
+      </button>
+      <button data-filter="COMPLETED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
+        3. مُسلّمة (<span id="countCompleted">0</span>)
       </button>
       <button data-filter="REJECTED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
         مرفوضة (<span id="countRejected">0</span>)
       </button>
-      <button data-filter="ALL" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
-        الكل (<span id="countAll">0</span>)
-      </button>
     </div>
 
-    <!-- شبكة بطاقات الطلبات -->
+    <!-- شبكة الطلبات -->
     <div id="ordersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
   </div>
 
-  <!-- نافذة تحديد سبب الرفض -->
-  <div id="rejectModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+  <!-- نافذة معاينة إيصال شام كاش (صورة أو PDF) -->
+  <div id="receiptModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-2xl w-full p-4 space-y-3 flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
+        <h3 id="modalReceiptTitle" class="font-bold text-sm text-white">معاينة إيصال التحويل</h3>
+        <button id="closeReceiptModalBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">إغلاق ✕</button>
+      </div>
+      <div id="modalReceiptBody" class="flex-1 overflow-auto bg-slate-950 rounded-xl p-2 flex items-center justify-center min-h-[320px]"></div>
+    </div>
+  </div>
+
+  <!-- نافذة سبب الرفض -->
+  <div id="rejectModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
       <h3 class="font-bold text-base text-white">تحديد سبب رفض الطلب</h3>
-      <p class="text-xs text-slate-400">سيظهر هذا السبب فوراً في الفاتورة الحية لدى الزبون:</p>
       <select id="rejectReasonSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
-        <option value="المبلغ المحوّل عبر شام كاش غير مطابق لقيمة الطلب">المبلغ المحوّل غير مطابق لقيمة الطلب</option>
-        <option value="رقم مرجع العملية غير صحيح أو لم يصل التحويل للمحفظة">رقم مرجع العملية غير صحيح أو لم يصل التحويل</option>
+        <option value="المبلغ المحوّل في الإيصال غير مطابق لقيمة الطلب">المبلغ المحوّل في الإيصال غير مطابق لقيمة الطلب</option>
+        <option value="الإيصال غير واضح أو لم يصل التحويل إلى محفظة شام كاش">الإيصال غير واضح أو لم يصل التحويل للمحفظة</option>
         <option value="أحد الأصناف المطلوبة غير متوفر حالياً">أحد الأصناف المطلوبة غير متوفر حالياً</option>
         <option value="خارج نطاق التوصيل أو المطعم مغلق حالياً">خارج نطاق التوصيل أو المطعم مغلق حالياً</option>
       </select>
       <div class="flex gap-2 pt-2">
-        <button id="confirmRejectBtn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-sm">
-          تأكيد الرفض
-        </button>
-        <button id="cancelRejectBtn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2.5 rounded-xl text-sm">
-          إلغاء
-        </button>
+        <button id="confirmRejectBtn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-sm">تأكيد الرفض</button>
+        <button id="cancelRejectBtn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2.5 rounded-xl text-sm">إلغاء</button>
       </div>
     </div>
   </div>
@@ -97,7 +104,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-    import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+    import { initializeFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD7Pb7J9eUQjOTvTgmUPah4xgKJN7sW2Sg",
@@ -111,7 +118,7 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    const db = initializeFirestore(app, { experimentalForceLongPolling: true });
     const COLLECTION_NAME = "beta_orders";
 
     let currentUser = null;
@@ -139,14 +146,12 @@
       } catch (_) {}
     }
 
-    // تسجيل الدخول بقوقل
     document.getElementById("googleLoginBtn").addEventListener("click", async () => {
       const provider = new GoogleAuthProvider();
-      const errEl = document.getElementById("authErrorMsg");
-      errEl.classList.add("hidden");
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
+        const errEl = document.getElementById("authErrorMsg");
         errEl.textContent = "تعذر تسجيل الدخول: " + err.message;
         errEl.classList.remove("hidden");
       }
@@ -178,25 +183,17 @@
           });
         }
         initialLoadDone = true;
-
         allOrders = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         updateCounters();
         renderOrders();
-      }, (error) => {
-        console.error(error);
-        document.getElementById("ordersGrid").innerHTML = `
-          <div class="col-span-full bg-rose-950/60 border border-rose-700 text-rose-200 p-4 rounded-2xl text-sm">
-            <strong>صلاحية مرفوضة من Firestore Rules:</strong> الحساب (${currentUser?.email}) غير مدرج ضمن قائمة الكاشير المصرّح لهم بقراءة الطلبات.
-          </div>
-        `;
       });
     }
 
     function updateCounters() {
       document.getElementById("countPending").textContent = allOrders.filter(o => o.status === "PENDING_VERIFICATION").length;
-      document.getElementById("countConfirmed").textContent = allOrders.filter(o => o.status === "CONFIRMED").length;
+      document.getElementById("countActive").textContent = allOrders.filter(o => ["CONFIRMED", "PREPARING", "READY"].includes(o.status)).length;
+      document.getElementById("countCompleted").textContent = allOrders.filter(o => o.status === "COMPLETED").length;
       document.getElementById("countRejected").textContent = allOrders.filter(o => o.status === "REJECTED").length;
-      document.getElementById("countAll").textContent = allOrders.length;
     }
 
     document.querySelectorAll(".filter-btn").forEach(btn => {
@@ -212,29 +209,65 @@
 
     function renderOrders() {
       const grid = document.getElementById("ordersGrid");
-      const filtered = activeFilter === "ALL" ? allOrders : allOrders.filter(o => o.status === activeFilter);
+      const filtered = allOrders.filter(o => {
+        if (activeFilter === "ACTIVE_KITCHEN") return ["CONFIRMED", "PREPARING", "READY"].includes(o.status);
+        return o.status === activeFilter;
+      });
 
       if (filtered.length === 0) {
         grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-500 text-sm">لا توجد طلبات في هذا القسم حالياً.</div>`;
         return;
       }
 
-      grid.innerHTML = filtered.map(order => {
-        const isPending = order.status === "PENDING_VERIFICATION";
-        const isConfirmed = order.status === "CONFIRMED";
-        const badgeClass = isPending
-          ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-          : isConfirmed
-          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-          : "bg-rose-500/20 text-rose-300 border-rose-500/40";
-        const badgeLabel = isPending ? "بانتظار التحقق" : isConfirmed ? "مؤكدة" : "مرفوضة";
+      const statusMeta = {
+        PENDING_VERIFICATION: { label: "بانتظار التحقق", cls: "bg-amber-500/20 text-amber-300 border-amber-500/40" },
+        CONFIRMED: { label: "مؤكد الدفع", cls: "bg-sky-500/20 text-sky-300 border-sky-500/40" },
+        PREPARING: { label: "قيد التحضير 🔥", cls: "bg-orange-500/20 text-orange-300 border-orange-500/40" },
+        READY: { label: "جاهز للاستلام 🔔", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
+        COMPLETED: { label: "تم التسليم ✓", cls: "bg-slate-700 text-slate-300 border-slate-600" },
+        REJECTED: { label: "مرفوض", cls: "bg-rose-500/20 text-rose-300 border-rose-500/40" }
+      };
 
+      grid.innerHTML = filtered.map(order => {
+        const meta = statusMeta[order.status] || statusMeta.PENDING_VERIFICATION;
         const itemsHtml = (order.items || []).map(i => `
           <div class="flex justify-between text-xs text-slate-300 py-1">
             <span>${i.name} × ${i.qty}</span>
             <span>${formatSYP(i.price * i.qty)}</span>
           </div>
         `).join("");
+
+        let actionButtons = "";
+        if (order.status === "PENDING_VERIFICATION") {
+          actionButtons = `
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <button onclick="window.setOrderStatus('${order.id}', 'CONFIRMED')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                ✓ تأكيد الإيصال واستلام الطلب
+              </button>
+              <button onclick="window.openRejectModal('${order.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold py-2.5 rounded-xl text-xs transition">
+                ✕ رفض الطلب
+              </button>
+            </div>
+          `;
+        } else if (order.status === "CONFIRMED") {
+          actionButtons = `
+            <button onclick="window.setOrderStatus('${order.id}', 'PREPARING')" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+              🔥 بدء التحضير في المطبخ (تحديث البيجر)
+            </button>
+          `;
+        } else if (order.status === "PREPARING") {
+          actionButtons = `
+            <button onclick="window.setOrderStatus('${order.id}', 'READY')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+              🔔 إرسال تنبيه البيجر: الطلب جاهز!
+            </button>
+          `;
+        } else if (order.status === "READY") {
+          actionButtons = `
+            <button onclick="window.setOrderStatus('${order.id}', 'COMPLETED')" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl text-xs transition">
+              ✓ تم التسليم للزبون (إنهاء)
+            </button>
+          `;
+        }
 
         return `
           <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 flex flex-col justify-between space-y-4">
@@ -244,56 +277,72 @@
                   <span class="font-mono font-extrabold text-base text-white">${order.orderNumber}</span>
                   <span class="text-xs text-slate-400 block">${order.customer?.name || "زبون"} — ${order.customer?.phone || ""}</span>
                 </div>
-                <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${badgeClass}">${badgeLabel}</span>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${meta.cls}">${meta.label}</span>
               </div>
 
-              <!-- صندوق التحقق المالي السريع -->
-              <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between">
+              <!-- بيانات الإيصال المرفق -->
+              <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
                 <div>
-                  <span class="text-[11px] text-slate-400 block">مرجع شام كاش</span>
-                  <span class="font-mono font-bold text-sm text-amber-300 select-all">${order.payment?.transferRef || "-"}</span>
-                </div>
-                <div class="text-left">
                   <span class="text-[11px] text-slate-400 block">المبلغ المطلوب</span>
                   <span class="font-extrabold text-base text-emerald-400">${formatSYP(order.pricing?.totalDue)}</span>
+                  ${order.payment?.extractedTx ? `<span class="text-[11px] text-amber-300 font-mono block">عملية رقم: ${order.payment.extractedTx}</span>` : ""}
                 </div>
+                ${order.payment?.receiptData ? `
+                  <button onclick="window.viewReceipt('${order.id}')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-3 py-2 rounded-lg transition shrink-0">
+                    📄 معاينة الإيصال (${order.payment.receiptType === 'pdf' ? 'PDF' : 'صورة'})
+                  </button>
+                ` : `<span class="text-xs text-slate-500">لا يوجد إيصال</span>`}
               </div>
 
               <div class="divide-y divide-slate-700/60">${itemsHtml}</div>
             </div>
 
-            ${isPending ? `
-              <div class="grid grid-cols-2 gap-2 pt-2">
-                <button onclick="window.acceptOrder('${order.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-                  ✓ قبول وتأكيد الدفع
-                </button>
-                <button onclick="window.openRejectModal('${order.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold py-2.5 rounded-xl text-xs transition">
-                  ✕ رفض الطلب
-                </button>
-              </div>
-            ` : `
+            <div class="space-y-2">
+              ${actionButtons}
               <div class="text-[11px] text-slate-400 border-t border-slate-700 pt-2 flex justify-between items-center">
-                <span>بواسطة: ${order.verification?.verifiedBy || "-"}</span>
-                <a href="checkout.html?orderId=${order.id}" target="_blank" class="text-emerald-400 hover:underline">عرض الفاتورة ↗</a>
+                <span>${order.verification?.verifiedBy ? `بواسطة: ${order.verification.verifiedBy}` : "بانتظار الإجراء"}</span>
+                <a href="track.html?order=${order.orderNumber}" target="_blank" class="text-emerald-400 hover:underline">بيجر الزبون ↗</a>
               </div>
-            `}
+            </div>
           </div>
         `;
       }).join("");
     }
 
-    window.acceptOrder = async (orderId) => {
+    window.viewReceipt = (orderId) => {
+      const order = allOrders.find(o => o.id === orderId);
+      if (!order?.payment?.receiptData) return;
+
+      const modal = document.getElementById("receiptModal");
+      const body = document.getElementById("modalReceiptBody");
+      document.getElementById("modalReceiptTitle").textContent = `إيصال الطلب ${order.orderNumber} (${order.payment.receiptName || ""})`;
+
+      if (order.payment.receiptType === "pdf") {
+        body.innerHTML = `<iframe src="${order.payment.receiptData}" class="w-full h-[65vh] rounded-lg bg-white"></iframe>`;
+      } else {
+        body.innerHTML = `<img src="${order.payment.receiptData}" class="max-h-[65vh] rounded-lg object-contain" />`;
+      }
+      modal.classList.remove("hidden");
+    };
+
+    document.getElementById("closeReceiptModalBtn").addEventListener("click", () => {
+      document.getElementById("receiptModal").classList.add("hidden");
+      document.getElementById("modalReceiptBody").innerHTML = "";
+    });
+
+    window.setOrderStatus = async (orderId, newStatus) => {
       try {
-        await updateDoc(doc(db, COLLECTION_NAME, orderId), {
-          status: "CONFIRMED",
-          verification: {
+        const updatePayload = { status: newStatus };
+        if (newStatus === "CONFIRMED") {
+          updatePayload.verification = {
             verifiedBy: currentUser.email,
             verifiedAt: serverTimestamp(),
             rejectionReason: null
-          }
-        });
+          };
+        }
+        await updateDoc(doc(db, COLLECTION_NAME, orderId), updatePayload);
       } catch (err) {
-        alert("خطأ أثناء تأكيد الطلب: " + err.message);
+        alert("خطأ أثناء تحديث الحالة: " + err.message);
       }
     };
 
@@ -320,7 +369,7 @@
           }
         });
       } catch (err) {
-        alert("خطأ أثناء رفض الطلب: " + err.message);
+        alert("خطأ أثناء الرفض: " + err.message);
       } finally {
         pendingRejectOrderId = null;
         document.getElementById("rejectModal").classList.add("hidden");
