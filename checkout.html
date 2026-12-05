@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>بوابة الدفع والفاتورة الإلكترونية — ShamCash Beta</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; }
@@ -17,18 +18,18 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- شريط تحكم تجريبي لاختبار سياسات الرسوم (يُخفى عند الطباعة) -->
+  <!-- شريط تحكم تجريبي -->
   <div class="no-print bg-slate-900 text-slate-200 text-xs py-2.5 px-4 border-b border-slate-800">
     <div class="max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-bold">BETA</span>
         <span>بوابة دفع وفوترة مستقلة — شام كاش</span>
       </div>
-      <div class="flex items-center gap-2">
-        <label for="feePolicySwitch" class="text-slate-400">سياسة رسوم الخدمة:</label>
+      <div class="flex items-center gap-3">
+        <a href="track.html" class="text-emerald-400 hover:underline font-semibold">تتبع طلب برقم الفاتورة ↗</a>
         <select id="feePolicySwitch" class="bg-slate-800 text-white border border-slate-700 rounded px-2 py-1 text-xs focus:outline-none">
-          <option value="customer">يتحملها الزبون (مفصّلة بوضوح)</option>
-          <option value="merchant">يتحملها المطعم (0 على الزبون)</option>
+          <option value="customer">الرسوم: على الزبون</option>
+          <option value="merchant">الرسوم: على المطعم</option>
         </select>
       </div>
     </div>
@@ -36,7 +37,7 @@
 
   <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-6">
     
-    <!-- ترويسة المتجر المستلم -->
+    <!-- ترويسة المتجر -->
     <header class="no-print flex items-center justify-between mb-6">
       <div>
         <p class="text-xs text-slate-500">الدفع لصالح</p>
@@ -47,10 +48,10 @@
       </a>
     </header>
 
-    <!-- المرحلة 1 و 2: السلة + تفصيل الرسوم + الدفع عبر شام كاش -->
+    <!-- المرحلة 1 و 2: السلة + تفصيل الرسوم + رفع إيصال شام كاش -->
     <section id="checkoutSection" class="space-y-5">
       
-      <!-- بطاقة ملخص الطلب وتفصيل التكلفة الشفاف -->
+      <!-- ملخص الطلب والتكلفة -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
           <h2 class="font-bold text-base text-slate-900">1. تفاصيل الطلب والتكلفة</h2>
@@ -59,7 +60,6 @@
 
         <div id="itemsList" class="divide-y divide-slate-100 text-sm mb-4"></div>
 
-        <!-- تفصيل الرسوم بشفافية تامة -->
         <div class="bg-slate-50 rounded-xl p-4 space-y-2 text-sm border border-slate-200/70">
           <div class="flex justify-between text-slate-600">
             <span>المجموع الفرعي للأصناف</span>
@@ -72,7 +72,7 @@
           <div class="flex justify-between items-center text-slate-600">
             <div class="flex items-center gap-1.5">
               <span>رسوم الخدمة والمعالجة</span>
-              <span id="feeBearerTag" class="text-[11px] bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded">على الزبون</span>
+              <span id="feeBearerTag" class="text-[11px] bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded">مضافة بشفافية</span>
             </div>
             <span id="serviceFeeText" class="font-semibold">0 ل.س</span>
           </div>
@@ -83,11 +83,11 @@
         </div>
       </div>
 
-      <!-- بطاقة تعليمات الدفع عبر شام كاش وتوثيق المرجع -->
+      <!-- نموذج التحويل ورفع الإيصال -->
       <form id="paymentForm" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
         <div class="border-b border-slate-100 pb-3">
-          <h2 class="font-bold text-base text-slate-900">2. التحويل عبر شام كاش (ShamCash)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">حوّل المبلغ الإجمالي الدقيق إلى حساب المطعم أدناه ثم أدخل رقم مرجع العملية.</p>
+          <h2 class="font-bold text-base text-slate-900">2. التحويل عبر شام كاش وإرفاق الإيصال</h2>
+          <p class="text-xs text-slate-500 mt-0.5">حوّل المبلغ الإجمالي الدقيق إلى حساب المطعم، ثم أرفق إيصال الحوالة (ملف PDF أو لقطة شاشة).</p>
         </div>
 
         <!-- بيانات محفظة المطعم -->
@@ -102,11 +102,11 @@
           </button>
         </div>
 
-        <!-- حقول بيانات الزبون والمرجع -->
+        <!-- بيانات الزبون -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">اسم الزبون <span class="text-rose-500">*</span></label>
-            <input type="text" id="customerNameInput" required placeholder="مثال: أحمد" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
+            <input type="text" id="customerNameInput" required placeholder="مثال: منار" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">رقم الجوال للتواصل <span class="text-rose-500">*</span></label>
@@ -114,32 +114,70 @@
           </div>
         </div>
 
+        <!-- منطقة رفع الإيصال (صورة أو PDF) -->
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">رقم مرجع عملية التحويل في شام كاش <span class="text-rose-500">*</span></label>
-          <input type="text" id="transferRefInput" required placeholder="أدخل رقم العملية الظاهر في إيصال شام كاش" class="w-full font-mono rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none" />
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">
+            إيصال التحويل من شام كاش (صورة أو ملف PDF) <span class="text-rose-500">*</span>
+          </label>
+          <label for="receiptFileInput" id="dropZone" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/70 hover:bg-emerald-50/30 rounded-2xl p-5 cursor-pointer transition text-center">
+            <span class="text-2xl mb-1">📄</span>
+            <span class="text-sm font-bold text-slate-800">اضغط لاختيار إيصال شام كاش</span>
+            <span class="text-xs text-slate-500 mt-0.5">يدعم ملفات PDF الصادرة من شام كاش أو صور الإيصال (JPG, PNG)</span>
+            <input type="file" id="receiptFileInput" accept="image/*,application/pdf" class="hidden" />
+          </label>
+
+          <!-- معاينة الملف المرفوع والبيانات المستخرجة -->
+          <div id="receiptPreviewBox" class="hidden mt-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 overflow-hidden">
+                <span id="receiptTypeBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0">PDF</span>
+                <span id="receiptFileName" class="text-xs font-bold text-slate-700 truncate"></span>
+              </div>
+              <button type="button" id="removeReceiptBtn" class="text-xs text-rose-600 hover:underline font-bold shrink-0">حذف</button>
+            </div>
+            <img id="receiptImagePreview" class="hidden max-h-48 rounded-lg border border-slate-200 mx-auto object-contain" />
+            <div id="extractedPdfInfo" class="hidden text-xs bg-white border border-emerald-200 rounded-lg p-2.5 text-slate-700 space-y-1"></div>
+          </div>
         </div>
 
-        <!-- إقرار حدود المسؤولية وسياسة التحقق -->
-        <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 text-xs text-slate-700 space-y-2">
+        <!-- إقرار حدود المسؤولية -->
+        <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 text-xs text-slate-700">
           <label class="flex items-start gap-2.5 cursor-pointer">
             <input type="checkbox" id="termsCheckbox" required class="mt-0.5 rounded border-slate-400 text-emerald-600 focus:ring-emerald-500" />
             <span>
-              أُقرّ بصحة رقم المرجع المدخل، وأتفهم أن الطلب سيبقى في حالة <strong>«بانتظار التحقق»</strong> حتى يطابق المطعم الرصيد في محفظته. تعمل هذه المنصة كوسيط تقني لتنظيم الطلب والفوترة فقط، وتقع مسؤولية التحقق المالي وتنفيذ الطلب أو الاسترجاع على المطعم مباشرة.
+              أُقرّ بصحة إيصال التحويل المرفق، وأتفهم أن الطلب سيبقى في حالة <strong>«بانتظار التحقق»</strong> حتى يطابق المطعم الرصيد في محفظته. تعمل هذه المنصة كوسيط تقني لتنظيم الطلب والفوترة فقط، وتقع مسؤولية التحقق المالي وتنفيذ الطلب على المطعم مباشرة.
             </span>
           </label>
         </div>
 
         <button type="submit" id="submitOrderBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition text-sm">
-          إرسال إثبات الدفع وإصدار الفاتورة الإلكترونية
+          إرسال الإيصال وإصدار الفاتورة والبيجر الحي
         </button>
       </form>
     </section>
 
-    <!-- المرحلة 3: الفاتورة الإلكترونية الحية (Live Electronic Invoice) -->
+    <!-- المرحلة 3: الفاتورة الإلكترونية + البيجر الحي -->
     <section id="invoiceSection" class="hidden space-y-4">
       
-      <!-- شريط الحالة الحي -->
-      <div id="liveStatusBanner" class="rounded-2xl p-4 border transition-all"></div>
+      <!-- بطاقة البيجر الإلكتروني الحي -->
+      <div id="pagerCard" class="rounded-2xl p-5 border shadow-sm transition-all space-y-4">
+        <div id="liveStatusHeader" class="flex items-start gap-3"></div>
+
+        <!-- شريط مراحل البيجر الـ 4 -->
+        <div class="grid grid-cols-4 gap-1.5 pt-1 text-center text-[11px] font-bold">
+          <div id="step1" class="p-2 rounded-lg border">1. التحقق المالي</div>
+          <div id="step2" class="p-2 rounded-lg border">2. تم التأكيد</div>
+          <div id="step3" class="p-2 rounded-lg border">3. قيد التحضير</div>
+          <div id="step4" class="p-2 rounded-lg border">4. جاهز لك</div>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/10 text-xs">
+          <span>احتفظ برقم طلبك لمتابعته في أي وقت: <strong id="pagerOrderCode" class="font-mono text-sm"></strong></span>
+          <a id="goToTrackPageBtn" href="track.html" class="bg-slate-900 text-white font-bold px-3 py-1.5 rounded-lg hover:bg-slate-800 transition">
+            فتح صفحة تتبع الطلب المستقلة ↗
+          </a>
+        </div>
+      </div>
 
       <!-- جسم الفاتورة القابل للطباعة -->
       <div class="print-card bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
@@ -150,13 +188,12 @@
             <p id="invDateText" class="text-xs text-slate-500 mt-1"></p>
           </div>
           <div class="text-left">
-            <span class="text-xs text-slate-500 block">رقم الفاتورة</span>
+            <span class="text-xs text-slate-500 block">رقم الطلب / الفاتورة</span>
             <span id="invOrderNumber" class="font-mono font-extrabold text-lg text-slate-900">SHM-0000</span>
             <span id="invStatusPill" class="inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full"></span>
           </div>
         </div>
 
-        <!-- بيانات الزبون والدفع -->
         <div class="grid grid-cols-2 gap-3 bg-slate-50 rounded-xl p-3.5 text-xs border border-slate-100">
           <div>
             <span class="text-slate-400 block">الزبون</span>
@@ -164,13 +201,12 @@
             <span id="invCustomerPhone" class="text-slate-600 block"></span>
           </div>
           <div>
-            <span class="text-slate-400 block">وسيلة الدفع والمرجع</span>
-            <span class="font-bold text-slate-800">شام كاش (ShamCash)</span>
-            <span id="invTransferRef" class="font-mono font-bold text-emerald-700 block"></span>
+            <span class="text-slate-400 block">إثبات الدفع (شام كاش)</span>
+            <span id="invReceiptInfo" class="font-bold text-emerald-700 block"></span>
+            <span id="invExtractedTx" class="font-mono text-[11px] text-slate-600 block"></span>
           </div>
         </div>
 
-        <!-- جدول الأصناف -->
         <div>
           <table class="w-full text-sm text-right">
             <thead class="text-xs text-slate-500 border-b border-slate-200">
@@ -184,7 +220,6 @@
           </table>
         </div>
 
-        <!-- ملخص الفاتورة المالي -->
         <div class="border-t border-slate-200 pt-3 space-y-1.5 text-sm">
           <div class="flex justify-between text-slate-600">
             <span>المجموع الفرعي</span>
@@ -204,10 +239,9 @@
           </div>
         </div>
 
-        <!-- تذييل التدقيق وإخلاء المسؤولية -->
         <div class="border-t border-dashed border-slate-200 pt-3 text-[11px] text-slate-500 space-y-1">
-          <p id="invAuditText">حالة التحقق: بانتظار مطابقة المطعم لعملية التحويل.</p>
-          <p>ملاحظة: هذه الفاتورة صادرة إلكترونياً لتوثيق الطلب ومرجع التحويل، ويُعد تأكيد المطعم المرجع النهائي للاستلام.</p>
+          <p id="invAuditText">حالة التحقق: بانتظار مطابقة المطعم لإيصال التحويل.</p>
+          <p>ملاحظة: هذه الفاتورة صادرة إلكترونياً لتوثيق الطلب وإيصال التحويل، ويُعد تأكيد المطعم المرجع النهائي للاستلام.</p>
         </div>
       </div>
 
@@ -217,7 +251,7 @@
           طباعة / حفظ PDF
         </button>
         <button id="copyInvoiceLinkBtn" class="flex-1 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold py-2.5 px-4 rounded-xl text-sm transition">
-          نسخ رابط الفاتورة الحية
+          نسخ رابط الفاتورة والبيجر
         </button>
         <a href="menu.html" class="w-full text-center text-xs text-slate-500 hover:text-slate-800 py-2">
           إنشاء طلب تجريبي جديد
@@ -229,7 +263,11 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+    import { initializeFirestore, collection, addDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
 
     const firebaseConfig = {
       apiKey: "AIzaSyD7Pb7J9eUQjOTvTgmUPah4xgKJN7sW2Sg",
@@ -242,10 +280,9 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    const db = initializeFirestore(app, { experimentalForceLongPolling: true });
     const COLLECTION_NAME = "beta_orders";
 
-    // إعدادات المتجر الافتراضية (قابلة للتخصيص لكل مطعم)
     const STORE_CONFIG = {
       storeId: "rest_041",
       storeName: "مطعم الشام التجريبي",
@@ -255,20 +292,166 @@
       deliveryFee: 10000
     };
 
-    // سلة افتراضية في حال فتح صفحة الدفع مباشرة بدون تمرير بيانات من المنيو
     let incomingOrder = {
       storeId: STORE_CONFIG.storeId,
       storeName: STORE_CONFIG.storeName,
       orderType: "pickup",
-      customerName: "",
-      customerPhone: "",
       items: [
         { name: "وجبة شاورما عربي دبل", qty: 2, price: 45000 },
         { name: "بطاطا مقرمشة", qty: 1, price: 15000 }
       ]
     };
 
-    let feeBearer = "customer"; // customer | merchant
+    let feeBearer = "customer";
+    let uploadedReceipt = null; // { type: 'pdf'|'image', name, dataUrl, extracted: {} }
+    let lastKnownStatus = null;
+
+    function formatSYP(num) {
+      return Number(num || 0).toLocaleString("en-US") + " ل.س";
+    }
+
+    function playPagerChime() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (_) {}
+    }
+
+    // ضغط الصور تلقائياً لتبقى خفيفة في قاعدة البيانات
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 900;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // استخراج بيانات إيصال شام كاش تلقائياً من PDF
+    async function extractShamCashPdfData(arrayBuffer) {
+      try {
+        if (!window.pdfjsLib) return null;
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const page = await pdf.getPage(1);
+        const content = await page.getTextContent();
+        const text = content.items.map(i => i.str).join(" ");
+
+        const txMatch = text.match(/\b\d{7,12}\b/);
+        const amountMatch = text.match(/SYP\s*([\d,\.]+)/i) || text.match(/([\d,\.]+)\s*SYP/i);
+        const dateMatch = text.match(/\d{2}\/\d{2}\/\d{4}/);
+
+        if (txMatch || amountMatch) {
+          return {
+            txNumber: txMatch ? txMatch[0] : null,
+            amountText: amountMatch ? `SYP ${amountMatch[1]}` : null,
+            dateText: dateMatch ? dateMatch[0] : null
+          };
+        }
+      } catch (e) {
+        console.warn("PDF parse skipped:", e);
+      }
+      return null;
+    }
+
+    // معالجة اختيار ملف الإيصال (صورة أو PDF)
+    document.getElementById("receiptFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const previewBox = document.getElementById("receiptPreviewBox");
+      const typeBadge = document.getElementById("receiptTypeBadge");
+      const nameEl = document.getElementById("receiptFileName");
+      const imgPreview = document.getElementById("receiptImagePreview");
+      const pdfInfoEl = document.getElementById("extractedPdfInfo");
+
+      nameEl.textContent = file.name;
+      previewBox.classList.remove("hidden");
+      imgPreview.classList.add("hidden");
+      pdfInfoEl.classList.add("hidden");
+
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        if (file.size > 650 * 1024) {
+          alert("حجم ملف PDF كبير جداً. يرجى رفع إيصال شام كاش الأصلي (عادة أقل من 100 كيلوبايت).");
+          e.target.value = "";
+          previewBox.classList.add("hidden");
+          return;
+        }
+        typeBadge.textContent = "PDF شام كاش";
+        typeBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 shrink-0";
+
+        const buffer = await file.arrayBuffer();
+        const extracted = await extractShamCashPdfData(buffer.slice(0));
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          uploadedReceipt = {
+            type: "pdf",
+            name: file.name,
+            dataUrl: reader.result,
+            extracted: extracted || {}
+          };
+          if (extracted && (extracted.txNumber || extracted.amountText)) {
+            pdfInfoEl.classList.remove("hidden");
+            pdfInfoEl.innerHTML = `
+              <p class="font-bold text-emerald-800">✓ تم التعرف على إيصال شام كاش تلقائياً:</p>
+              <div class="flex flex-wrap gap-3 text-slate-700">
+                ${extracted.txNumber ? `<span>رقم العملية: <strong class="font-mono">${extracted.txNumber}</strong></span>` : ""}
+                ${extracted.amountText ? `<span>المبلغ بالإيصال: <strong>${extracted.amountText}</strong></span>` : ""}
+                ${extracted.dateText ? `<span>التاريخ: <strong>${extracted.dateText}</strong></span>` : ""}
+              </div>
+            `;
+          }
+        };
+        reader.readAsDataURL(file);
+      } else if (file.type.startsWith("image/")) {
+        typeBadge.textContent = "صورة إيصال";
+        typeBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 shrink-0";
+
+        const compressedUrl = await compressImageFile(file);
+        uploadedReceipt = {
+          type: "image",
+          name: file.name,
+          dataUrl: compressedUrl,
+          extracted: {}
+        };
+        imgPreview.src = compressedUrl;
+        imgPreview.classList.remove("hidden");
+      } else {
+        alert("يرجى اختيار صورة (JPG/PNG) أو ملف PDF فقط.");
+        e.target.value = "";
+        previewBox.classList.add("hidden");
+      }
+    });
+
+    document.getElementById("removeReceiptBtn").addEventListener("click", () => {
+      uploadedReceipt = null;
+      document.getElementById("receiptFileInput").value = "";
+      document.getElementById("receiptPreviewBox").classList.add("hidden");
+    });
 
     function decodePayload(encoded) {
       try {
@@ -277,13 +460,8 @@
         );
         return JSON.parse(jsonStr);
       } catch (e) {
-        console.error("Payload decode error:", e);
         return null;
       }
-    }
-
-    function formatSYP(num) {
-      return Number(num || 0).toLocaleString("en-US") + " ل.س";
     }
 
     function calculatePricing() {
@@ -300,9 +478,6 @@
       document.getElementById("walletAddressDisplay").textContent = STORE_CONFIG.shamCashAccount;
       document.getElementById("walletHolderDisplay").textContent = `اسم الحساب: ${STORE_CONFIG.shamCashHolder}`;
       document.getElementById("orderTypeBadge").textContent = incomingOrder.orderType === "delivery" ? "توصيل للعنوان" : "استلام من المطعم";
-
-      if (incomingOrder.customerName) document.getElementById("customerNameInput").value = incomingOrder.customerName;
-      if (incomingOrder.customerPhone) document.getElementById("customerPhoneInput").value = incomingOrder.customerPhone;
 
       const itemsContainer = document.getElementById("itemsList");
       itemsContainer.innerHTML = incomingOrder.items.map(item => `
@@ -340,13 +515,11 @@
       document.getElementById("totalDueText").textContent = formatSYP(p.totalDue);
     }
 
-    // تحديث العرض عند تغيير سياسة الرسوم في شريط التجربة
     document.getElementById("feePolicySwitch").addEventListener("change", (e) => {
       feeBearer = e.target.value;
       renderCheckout();
     });
 
-    // نسخ عنوان محفظة شام كاش
     document.getElementById("copyWalletBtn").addEventListener("click", async () => {
       await navigator.clipboard.writeText(STORE_CONFIG.shamCashAccount);
       const btn = document.getElementById("copyWalletBtn");
@@ -354,12 +527,17 @@
       setTimeout(() => btn.textContent = "نسخ المعرّف", 2000);
     });
 
-    // إرسال الطلب إلى Firestore
+    // إرسال الطلب مع الإيصال المرفق
     document.getElementById("paymentForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!uploadedReceipt) {
+        alert("يرجى إرفاق صورة أو ملف PDF لإيصال التحويل من شام كاش أولاً.");
+        return;
+      }
+
       const btn = document.getElementById("submitOrderBtn");
       btn.disabled = true;
-      btn.textContent = "جاري إصدار الفاتورة وتوثيق المرجع...";
+      btn.textContent = "جاري رفع الإيصال وتفعيل البيجر...";
 
       const p = calculatePricing();
       const orderNumber = "SHM-" + Math.floor(1000 + Math.random() * 9000);
@@ -385,7 +563,11 @@
         },
         payment: {
           method: "ShamCash",
-          transferRef: document.getElementById("transferRefInput").value.trim(),
+          receiptType: uploadedReceipt.type,
+          receiptName: uploadedReceipt.name,
+          receiptData: uploadedReceipt.dataUrl,
+          extractedTx: uploadedReceipt.extracted?.txNumber || null,
+          extractedAmount: uploadedReceipt.extracted?.amountText || null,
           termsAccepted: true
         },
         verification: {
@@ -405,62 +587,128 @@
         listenToLiveInvoice(docRef.id);
       } catch (err) {
         console.error(err);
-        alert("تعذر إرسال الطلب. تأكد من إعدادات Firestore Rules.");
+        alert("تعذر إرسال الطلب:\n" + (err.message || err));
         btn.disabled = false;
-        btn.textContent = "إرسال إثبات الدفع وإصدار الفاتورة الإلكترونية";
+        btn.textContent = "إرسال الإيصال وإصدار الفاتورة والبيجر الحي";
       }
     });
 
-    // الاستماع اللحظي لحالة الفاتورة
+    function updatePagerSteps(activeStep, isRejected = false) {
+      const steps = [1, 2, 3, 4];
+      steps.forEach(s => {
+        const el = document.getElementById(`step${s}`);
+        if (isRejected) {
+          el.className = "p-2 rounded-lg border bg-rose-100/60 border-rose-200 text-rose-800 opacity-60";
+        } else if (s < activeStep) {
+          el.className = "p-2 rounded-lg border bg-emerald-600 border-emerald-600 text-white";
+        } else if (s === activeStep) {
+          el.className = "p-2 rounded-lg border-2 bg-white border-slate-900 text-slate-900 shadow-xs";
+        } else {
+          el.className = "p-2 rounded-lg border bg-white/50 border-black/10 text-slate-500";
+        }
+      });
+    }
+
     function listenToLiveInvoice(orderId) {
       document.getElementById("checkoutSection").classList.add("hidden");
       document.getElementById("invoiceSection").classList.remove("hidden");
 
       onSnapshot(doc(db, COLLECTION_NAME, orderId), (snap) => {
-        if (!snap.exists()) {
-          alert("لم يتم العثور على الفاتورة المطلوبة.");
-          return;
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (lastKnownStatus && lastKnownStatus !== data.status && (data.status === "READY" || data.status === "CONFIRMED")) {
+          playPagerChime();
         }
-        renderInvoice(snap.data());
+        lastKnownStatus = data.status;
+        renderInvoiceAndPager(data);
       });
     }
 
-    function renderInvoice(data) {
-      const banner = document.getElementById("liveStatusBanner");
+    function renderInvoiceAndPager(data) {
+      const card = document.getElementById("pagerCard");
+      const header = document.getElementById("liveStatusHeader");
       const pill = document.getElementById("invStatusPill");
       const auditText = document.getElementById("invAuditText");
 
+      document.getElementById("pagerOrderCode").textContent = data.orderNumber;
+      document.getElementById("goToTrackPageBtn").href = `track.html?order=${encodeURIComponent(data.orderNumber)}`;
+
       if (data.status === "PENDING_VERIFICATION") {
-        banner.className = "rounded-2xl p-4 border bg-amber-50 border-amber-300 text-amber-950 flex items-center gap-3";
-        banner.innerHTML = `
-          <span class="w-3 h-3 rounded-full bg-amber-500 animate-ping shrink-0"></span>
+        card.className = "rounded-2xl p-5 border bg-amber-50 border-amber-300 text-amber-950 space-y-4";
+        header.innerHTML = `
+          <span class="w-3.5 h-3.5 mt-1 rounded-full bg-amber-500 animate-ping shrink-0"></span>
           <div>
-            <h3 class="font-bold text-sm">الفاتورة بانتظار تحقق الكاشير من تحويل شام كاش</h3>
-            <p class="text-xs text-amber-800 mt-0.5">تتحدث هذه الصفحة تلقائياً فور مطابقة المطعم لرقم المرجع دون الحاجة لإعادة التحميل.</p>
+            <h3 class="font-extrabold text-base">قيد المراجعة والتحقق المالي من الإيصال</h3>
+            <p class="text-xs text-amber-800 mt-0.5">يراجع الكاشير الآن إيصال شام كاش المرفق؛ سيعمل البيجر تلقائياً فور التحديث.</p>
           </div>
         `;
-        pill.textContent = "بانتظار التحقق";
+        updatePagerSteps(1);
+        pill.textContent = "قيد المراجعة";
         pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
-        auditText.textContent = "حالة التحقق: بانتظار مطابقة المطعم لرقم مرجع شام كاش.";
+        auditText.textContent = "حالة التحقق: بانتظار مطابقة المطعم لإيصال التحويل.";
       } else if (data.status === "CONFIRMED") {
-        banner.className = "rounded-2xl p-4 border bg-emerald-50 border-emerald-300 text-emerald-950 flex items-center gap-3";
-        banner.innerHTML = `
-          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">✓</span>
+        card.className = "rounded-2xl p-5 border bg-sky-50 border-sky-300 text-sky-950 space-y-4";
+        header.innerHTML = `
+          <span class="w-7 h-7 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold text-sm shrink-0">✓</span>
           <div>
-            <h3 class="font-bold text-sm">تم تأكيد الدفع واعتماد الطلب!</h3>
-            <p class="text-xs text-emerald-800 mt-0.5">طابق المطعم عملية التحويل بنجاح وبدأ بتجهيز طلبك.</p>
+            <h3 class="font-extrabold text-base">تم تأكيد الدفع واستلام الطلب!</h3>
+            <p class="text-xs text-sky-800 mt-0.5">تمت مطابقة الإيصال بنجاح، وطلبك في طابور التحضير الآن.</p>
           </div>
         `;
+        updatePagerSteps(2);
         pill.textContent = "مدفوعة ومؤكدة";
-        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
-        auditText.textContent = `تم التحقق والاعتماد من قبل إدارة المطعم (${data.verification?.verifiedBy || "الكاشير"}).`;
-      } else if (data.status === "REJECTED") {
-        banner.className = "rounded-2xl p-4 border bg-rose-50 border-rose-300 text-rose-950 space-y-1";
-        banner.innerHTML = `
-          <h3 class="font-bold text-sm">تم رفض الطلب من قبل المطعم</h3>
-          <p class="text-xs text-rose-800"><strong>السبب:</strong> ${data.verification?.rejectionReason || "تعذر مطابقة عملية التحويل"}</p>
-          <p class="text-[11px] text-rose-700 pt-1">في حال تم خصم الرصيد من محفظتك، يرجى التواصل مباشرة مع إدارة المطعم وتزويدهم برقم الفاتورة ومرجع شام كاش.</p>
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800";
+        auditText.textContent = `تم التحقق والاعتماد من قبل (${data.verification?.verifiedBy || "المطعم"}).`;
+      } else if (data.status === "PREPARING") {
+        card.className = "rounded-2xl p-5 border bg-orange-50 border-orange-300 text-orange-950 space-y-4";
+        header.innerHTML = `
+          <span class="text-xl shrink-0">🔥</span>
+          <div>
+            <h3 class="font-extrabold text-base">طلبك قيد التحضير الآن في المطبخ</h3>
+            <p class="text-xs text-orange-800 mt-0.5">يعمل فريق المطبخ على تجهيز وجبتك، سننبهك فور جهوزيتها.</p>
+          </div>
         `;
+        updatePagerSteps(3);
+        pill.textContent = "قيد التحضير";
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800";
+        auditText.textContent = `مؤكدة وقيد التحضير (${data.verification?.verifiedBy || "المطعم"}).`;
+      } else if (data.status === "READY") {
+        card.className = "rounded-2xl p-5 border-2 bg-emerald-50 border-emerald-500 text-emerald-950 space-y-4 shadow-md";
+        header.innerHTML = `
+          <span class="text-2xl animate-bounce shrink-0">🔔</span>
+          <div>
+            <h3 class="font-extrabold text-base text-emerald-900">
+              ${data.orderType === "delivery" ? "طلبك جاهز وخرج للتوصيل إليك!" : "طلبك جاهز للاستلام الآن من الكاونتر!"}
+            </h3>
+            <p class="text-xs text-emerald-800 mt-0.5">يرجى إبراز رقم الفاتورة (${data.orderNumber}) عند الاستلام.</p>
+          </div>
+        `;
+        updatePagerSteps(4);
+        pill.textContent = "جاهز للاستلام";
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+        auditText.textContent = `تم الاعتماد والتجهيز (${data.verification?.verifiedBy || "المطعم"}).`;
+      } else if (data.status === "COMPLETED") {
+        card.className = "rounded-2xl p-5 border bg-slate-100 border-slate-300 text-slate-900 space-y-4";
+        header.innerHTML = `
+          <span class="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs shrink-0">✓</span>
+          <div>
+            <h3 class="font-extrabold text-base">تم تسليم الطلب بنجاح — صحة وعافية!</h3>
+            <p class="text-xs text-slate-600 mt-0.5">أُغلقت دورة الطلب بنجاح.</p>
+          </div>
+        `;
+        updatePagerSteps(5);
+        pill.textContent = "مكتملة";
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800";
+      } else if (data.status === "REJECTED") {
+        card.className = "rounded-2xl p-5 border bg-rose-50 border-rose-300 text-rose-950 space-y-3";
+        header.innerHTML = `
+          <div>
+            <h3 class="font-extrabold text-base">تم رفض الطلب من قبل المطعم</h3>
+            <p class="text-xs text-rose-800 mt-1"><strong>السبب:</strong> ${data.verification?.rejectionReason || "تعذر مطابقة إيصال التحويل"}</p>
+            <p class="text-[11px] text-rose-700 mt-1">في حال تم خصم الرصيد من محفظتك، يرجى التواصل مباشرة مع إدارة المطعم وتزويدهم برقم الفاتورة.</p>
+          </div>
+        `;
+        updatePagerSteps(0, true);
         pill.textContent = "مرفوضة";
         pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
         auditText.textContent = `حالة التحقق: مرفوضة (${data.verification?.rejectionReason || "غير مطابق"}).`;
@@ -470,7 +718,12 @@
       document.getElementById("invOrderNumber").textContent = data.orderNumber;
       document.getElementById("invCustomerName").textContent = data.customer?.name || "-";
       document.getElementById("invCustomerPhone").textContent = data.customer?.phone || "";
-      document.getElementById("invTransferRef").textContent = `مرجع: ${data.payment?.transferRef || "-"}`;
+      document.getElementById("invReceiptInfo").textContent = data.payment?.receiptType === "pdf"
+        ? "إيصال شام كاش (PDF مرفق)"
+        : "صورة إيصال تحويل مرفقة";
+      document.getElementById("invExtractedTx").textContent = data.payment?.extractedTx
+        ? `رقم العملية المقروء: ${data.payment.extractedTx}`
+        : "";
 
       const dateObj = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
       document.getElementById("invDateText").textContent = dateObj.toLocaleString("ar-SY");
@@ -501,11 +754,10 @@
     document.getElementById("copyInvoiceLinkBtn").addEventListener("click", async () => {
       await navigator.clipboard.writeText(window.location.href);
       const btn = document.getElementById("copyInvoiceLinkBtn");
-      btn.textContent = "تم نسخ رابط الفاتورة ✓";
-      setTimeout(() => btn.textContent = "نسخ رابط الفاتورة الحية", 2000);
+      btn.textContent = "تم نسخ الرابط ✓";
+      setTimeout(() => btn.textContent = "نسخ رابط الفاتورة والبيجر", 2000);
     });
 
-    // التهيئة عند فتح الصفحة
     const params = new URLSearchParams(window.location.search);
     if (params.get("orderId")) {
       listenToLiveInvoice(params.get("orderId"));
