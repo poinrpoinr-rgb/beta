@@ -10,7 +10,7 @@
 </head>
 <body class="text-slate-100 min-h-screen">
 
-  <!-- تسجيل الدخول بقوقل -->
+  <!-- شاشة تسجيل الدخول بقوقل -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center space-y-5 shadow-xl">
       <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto font-extrabold text-xl border border-emerald-500/30">
@@ -20,10 +20,10 @@
         <h1 class="text-xl font-extrabold text-white">لوحة الكاشير والمطبخ</h1>
         <p class="text-xs text-slate-400 mt-1">سجّل الدخول بحساب Google لمطابقة إيصالات شام كاش وإدارة بيجر الطلبات.</p>
       </div>
-      <button id="googleLoginBtn" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-bold py-3 px-4 rounded-xl transition text-sm">
+      <button type="button" id="googleLoginBtn" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-bold py-3 px-4 rounded-xl transition text-sm">
         تسجيل الدخول باستخدام Google
       </button>
-      <p id="authErrorMsg" class="text-xs text-rose-400 hidden"></p>
+      <p id="authErrorMsg" class="text-xs text-rose-400 bg-rose-950/60 border border-rose-800 rounded-xl p-3 hidden text-right leading-relaxed"></p>
     </div>
   </div>
 
@@ -46,7 +46,7 @@
         <a href="menu.html" target="_blank" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-lg transition">
           المنيو ↗
         </a>
-        <button id="logoutBtn" class="text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 px-3 py-2 rounded-lg transition">
+        <button type="button" id="logoutBtn" class="text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 px-3 py-2 rounded-lg transition">
           خروج
         </button>
       </div>
@@ -54,16 +54,16 @@
 
     <!-- فلاتر مراحل العمل -->
     <div class="flex flex-wrap gap-2 text-xs font-bold">
-      <button data-filter="PENDING_VERIFICATION" class="filter-btn bg-amber-500 text-slate-950 px-4 py-2 rounded-xl transition">
+      <button type="button" data-filter="PENDING_VERIFICATION" class="filter-btn bg-amber-500 text-slate-950 px-4 py-2 rounded-xl transition">
         1. بانتظار التحقق (<span id="countPending">0</span>)
       </button>
-      <button data-filter="ACTIVE_KITCHEN" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
+      <button type="button" data-filter="ACTIVE_KITCHEN" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
         2. نشطة بالمطبخ والبيجر (<span id="countActive">0</span>)
       </button>
-      <button data-filter="COMPLETED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
+      <button type="button" data-filter="COMPLETED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
         3. مُسلّمة (<span id="countCompleted">0</span>)
       </button>
-      <button data-filter="REJECTED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
+      <button type="button" data-filter="REJECTED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
         مرفوضة (<span id="countRejected">0</span>)
       </button>
     </div>
@@ -78,7 +78,7 @@
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-2xl w-full p-4 space-y-3 flex flex-col max-h-[90vh]">
       <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
         <h3 id="modalReceiptTitle" class="font-bold text-sm text-white">معاينة إيصال التحويل</h3>
-        <button id="closeReceiptModalBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">إغلاق ✕</button>
+        <button type="button" id="closeReceiptModalBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">إغلاق ✕</button>
       </div>
       <div id="modalReceiptBody" class="flex-1 overflow-auto bg-slate-950 rounded-xl p-2 flex items-center justify-center min-h-[320px]"></div>
     </div>
@@ -95,15 +95,15 @@
         <option value="خارج نطاق التوصيل أو المطعم مغلق حالياً">خارج نطاق التوصيل أو المطعم مغلق حالياً</option>
       </select>
       <div class="flex gap-2 pt-2">
-        <button id="confirmRejectBtn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-sm">تأكيد الرفض</button>
-        <button id="cancelRejectBtn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2.5 rounded-xl text-sm">إلغاء</button>
+        <button type="button" id="confirmRejectBtn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-sm">تأكيد الرفض</button>
+        <button type="button" id="cancelRejectBtn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2.5 rounded-xl text-sm">إلغاء</button>
       </div>
     </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import { initializeFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -127,6 +127,61 @@
     let pendingRejectOrderId = null;
     let initialLoadDone = false;
 
+    const loginBtn = document.getElementById("googleLoginBtn");
+    const errEl = document.getElementById("authErrorMsg");
+
+    function showAuthError(err) {
+      let hint = "";
+      if (err?.code === "auth/unauthorized-domain") {
+        hint = `<br><strong>الحل:</strong> أضف النطاق <code>${window.location.hostname}</code> في Firebase Console تحت Authentication ← Settings ← Authorized domains.`;
+      } else if (err?.code === "auth/operation-not-allowed") {
+        hint = `<br><strong>الحل:</strong> فعّل خيار Google من Authentication ← Sign-in method داخل لوحة Firebase.`;
+      }
+      errEl.innerHTML = `تعذر تسجيل الدخول (${err?.code || "خطأ"}): ${err?.message || err}${hint}`;
+      errEl.classList.remove("hidden");
+      loginBtn.disabled = false;
+      loginBtn.textContent = "تسجيل الدخول باستخدام Google";
+    }
+
+    getRedirectResult(auth).catch((err) => {
+      if (err) showAuthError(err);
+    });
+
+    loginBtn.addEventListener("click", async () => {
+      const provider = new GoogleAuthProvider();
+      errEl.classList.add("hidden");
+      loginBtn.disabled = true;
+      loginBtn.textContent = "جاري فتح نافذة Google...";
+
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err?.code === "auth/popup-blocked" || err?.code === "auth/cancelled-popup-request") {
+          loginBtn.textContent = "جاري التحويل لصفحة Google...";
+          await signInWithRedirect(auth, provider);
+        } else {
+          showAuthError(err);
+        }
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("dashboardScreen").classList.remove("hidden");
+        document.getElementById("userEmailBadge").textContent = `الحساب النشط: ${user.email}`;
+        subscribeToOrders();
+      } else {
+        document.getElementById("loginScreen").classList.remove("hidden");
+        document.getElementById("dashboardScreen").classList.add("hidden");
+        loginBtn.disabled = false;
+        loginBtn.textContent = "تسجيل الدخول باستخدام Google";
+      }
+    });
+
     function formatSYP(num) {
       return Number(num || 0).toLocaleString("en-US") + " ل.س";
     }
@@ -146,32 +201,6 @@
       } catch (_) {}
     }
 
-    document.getElementById("googleLoginBtn").addEventListener("click", async () => {
-      const provider = new GoogleAuthProvider();
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        const errEl = document.getElementById("authErrorMsg");
-        errEl.textContent = "تعذر تسجيل الدخول: " + err.message;
-        errEl.classList.remove("hidden");
-      }
-    });
-
-    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
-
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      if (user) {
-        document.getElementById("loginScreen").classList.add("hidden");
-        document.getElementById("dashboardScreen").classList.remove("hidden");
-        document.getElementById("userEmailBadge").textContent = `الحساب النشط: ${user.email}`;
-        subscribeToOrders();
-      } else {
-        document.getElementById("loginScreen").classList.remove("hidden");
-        document.getElementById("dashboardScreen").classList.add("hidden");
-      }
-    });
-
     function subscribeToOrders() {
       const q = query(collection(db, COLLECTION_NAME), orderBy("createdAt", "desc"));
       onSnapshot(q, (snapshot) => {
@@ -186,6 +215,12 @@
         allOrders = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         updateCounters();
         renderOrders();
+      }, (error) => {
+        document.getElementById("ordersGrid").innerHTML = `
+          <div class="col-span-full bg-rose-950/60 border border-rose-700 text-rose-200 p-4 rounded-2xl text-sm">
+            تعذر جلب الطلبات: ${error.message}
+          </div>
+        `;
       });
     }
 
@@ -196,7 +231,7 @@
       document.getElementById("countRejected").textContent = allOrders.filter(o => o.status === "REJECTED").length;
     }
 
-  document.querySelectorAll(".filter-btn").forEach(btn => {
+    document.querySelectorAll(".filter-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         activeFilter = btn.dataset.filter;
         document.querySelectorAll(".filter-btn").forEach(b => {
@@ -241,29 +276,29 @@
         if (order.status === "PENDING_VERIFICATION") {
           actionButtons = `
             <div class="grid grid-cols-2 gap-2 pt-2">
-              <button onclick="window.setOrderStatus('${order.id}', 'CONFIRMED')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+              <button type="button" onclick="window.setOrderStatus('${order.id}', 'CONFIRMED')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
                 ✓ تأكيد الإيصال واستلام الطلب
               </button>
-              <button onclick="window.openRejectModal('${order.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold py-2.5 rounded-xl text-xs transition">
+              <button type="button" onclick="window.openRejectModal('${order.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold py-2.5 rounded-xl text-xs transition">
                 ✕ رفض الطلب
               </button>
             </div>
           `;
         } else if (order.status === "CONFIRMED") {
           actionButtons = `
-            <button onclick="window.setOrderStatus('${order.id}', 'PREPARING')" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+            <button type="button" onclick="window.setOrderStatus('${order.id}', 'PREPARING')" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
               🔥 بدء التحضير في المطبخ (تحديث البيجر)
             </button>
           `;
         } else if (order.status === "PREPARING") {
           actionButtons = `
-            <button onclick="window.setOrderStatus('${order.id}', 'READY')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+            <button type="button" onclick="window.setOrderStatus('${order.id}', 'READY')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
               🔔 إرسال تنبيه البيجر: الطلب جاهز!
             </button>
           `;
         } else if (order.status === "READY") {
           actionButtons = `
-            <button onclick="window.setOrderStatus('${order.id}', 'COMPLETED')" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl text-xs transition">
+            <button type="button" onclick="window.setOrderStatus('${order.id}', 'COMPLETED')" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl text-xs transition">
               ✓ تم التسليم للزبون (إنهاء)
             </button>
           `;
@@ -280,7 +315,6 @@
                 <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${meta.cls}">${meta.label}</span>
               </div>
 
-              <!-- بيانات الإيصال المرفق -->
               <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
                 <div>
                   <span class="text-[11px] text-slate-400 block">المبلغ المطلوب</span>
@@ -288,7 +322,7 @@
                   ${order.payment?.extractedTx ? `<span class="text-[11px] text-amber-300 font-mono block">عملية رقم: ${order.payment.extractedTx}</span>` : ""}
                 </div>
                 ${order.payment?.receiptData ? `
-                  <button onclick="window.viewReceipt('${order.id}')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-3 py-2 rounded-lg transition shrink-0">
+                  <button type="button" onclick="window.viewReceipt('${order.id}')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-3 py-2 rounded-lg transition shrink-0">
                     📄 معاينة الإيصال (${order.payment.receiptType === 'pdf' ? 'PDF' : 'صورة'})
                   </button>
                 ` : `<span class="text-xs text-slate-500">لا يوجد إيصال</span>`}
@@ -302,78 +336,6 @@
                   <span>${order.kitchenNotes}</span>
                 </div>
               ` : ""}
-            </div>
-
-            <div class="space-y-2">
-              ${actionButtons}
-              <div class="text-[11px] text-slate-400 border-t border-slate-700 pt-2 flex justify-between items-center">
-                <span>${order.verification?.verifiedBy ? `بواسطة: ${order.verification.verifiedBy}` : "بانتظار الإجراء"}</span>
-                <a href="track.html?order=${order.orderNumber}" target="_blank" class="text-emerald-400 hover:underline">بيجر الزبون ↗</a>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-        let actionButtons = "";
-        if (order.status === "PENDING_VERIFICATION") {
-          actionButtons = `
-            <div class="grid grid-cols-2 gap-2 pt-2">
-              <button onclick="window.setOrderStatus('${order.id}', 'CONFIRMED')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-                ✓ تأكيد الإيصال واستلام الطلب
-              </button>
-              <button onclick="window.openRejectModal('${order.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold py-2.5 rounded-xl text-xs transition">
-                ✕ رفض الطلب
-              </button>
-            </div>
-          `;
-        } else if (order.status === "CONFIRMED") {
-          actionButtons = `
-            <button onclick="window.setOrderStatus('${order.id}', 'PREPARING')" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-              🔥 بدء التحضير في المطبخ (تحديث البيجر)
-            </button>
-          `;
-        } else if (order.status === "PREPARING") {
-          actionButtons = `
-            <button onclick="window.setOrderStatus('${order.id}', 'READY')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-              🔔 إرسال تنبيه البيجر: الطلب جاهز!
-            </button>
-          `;
-        } else if (order.status === "READY") {
-          actionButtons = `
-            <button onclick="window.setOrderStatus('${order.id}', 'COMPLETED')" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl text-xs transition">
-              ✓ تم التسليم للزبون (إنهاء)
-            </button>
-          `;
-        }
-
-        return `
-          <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 flex flex-col justify-between space-y-4">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-700 pb-3">
-                <div>
-                  <span class="font-mono font-extrabold text-base text-white">${order.orderNumber}</span>
-                  <span class="text-xs text-slate-400 block">${order.customer?.name || "زبون"} — ${order.customer?.phone || ""}</span>
-                </div>
-                <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${meta.cls}">${meta.label}</span>
-              </div>
-
-              <!-- بيانات الإيصال المرفق -->
-              <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
-                <div>
-                  <span class="text-[11px] text-slate-400 block">المبلغ المطلوب</span>
-                  <span class="font-extrabold text-base text-emerald-400">${formatSYP(order.pricing?.totalDue)}</span>
-                  ${order.payment?.extractedTx ? `<span class="text-[11px] text-amber-300 font-mono block">عملية رقم: ${order.payment.extractedTx}</span>` : ""}
-                </div>
-                ${order.payment?.receiptData ? `
-                  <button onclick="window.viewReceipt('${order.id}')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-3 py-2 rounded-lg transition shrink-0">
-                    📄 معاينة الإيصال (${order.payment.receiptType === 'pdf' ? 'PDF' : 'صورة'})
-                  </button>
-                ` : `<span class="text-xs text-slate-500">لا يوجد إيصال</span>`}
-              </div>
-
-              <div class="divide-y divide-slate-700/60">${itemsHtml}</div>
             </div>
 
             <div class="space-y-2">
