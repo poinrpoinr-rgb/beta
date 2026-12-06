@@ -938,4 +938,378 @@
     }
 
     function renderCheckout() {
-      document.getElementById("storeNameDisplay").textContent = STORE
+      document.getElementById("storeNameDisplay").textContent = STORE_CONFIG.storeName;
+      document.getElementById("walletAddressDisplay").textContent = STORE_CONFIG.shamCashAccount;
+      document.getElementById("walletHolderDisplay").textContent = STORE_CONFIG.shamCashHolder;
+
+      // تفعيل/إخفاء وسائل الدفع حسب إعدادات المطعم
+      const scCard = document.getElementById("selectShamCashCard");
+      const codCard = document.getElementById("selectCodCard");
+      if (!STORE_CONFIG.enableShamCash) scCard.classList.add("hidden");
+      if (!STORE_CONFIG.enableCOD) codCard.classList.add("hidden");
+      if (!STORE_CONFIG.enableShamCash && STORE_CONFIG.enableCOD) setPaymentMethod("COD");
+      else setPaymentMethod("ShamCash");
+
+      initWalletQrDisplay();
+      setOrderType(incomingOrder.orderType || "pickup");
+
+      document.getElementById("itemsList").innerHTML = incomingOrder.items.map(item => `
+        <div class="py-2.5 flex justify-between items-center">
+          <div>
+            <span class="font-bold text-slate-800">${item.name}</span>
+            <span class="text-xs text-slate-500 mr-2">× ${item.qty}</span>
+          </div>
+          <span class="font-semibold text-slate-700">${formatSYP(item.price * item.qty)}</span>
+        </div>
+      `).join("");
+
+      renderPricing();
+    }
+
+    // إرسال الطلب
+    document.getElementById("paymentForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (incomingOrder.orderType === "delivery") {
+        const addr = document.getElementById("deliveryAddressText").value.trim();
+        if (!addr) {
+          alert("يرجى كتابة وصف عنوان التوصيل بالتفصيل.");
+          return;
+        }
+      }
+
+      if (selectedPaymentMethod === "ShamCash" && !uploadedReceipt) {
+        alert("يرجى إرفاق صورة أو ملف PDF لإيصال التحويل من شام كاش أولاً.");
+        return;
+      }
+
+      const btn = document.getElementById("submitOrderBtn");
+      const btnText = document.getElementById("submitBtnText");
+      btn.disabled = true;
+      btn.classList.add("opacity-75");
+      btnText.textContent = "جاري الإرسال...";
+
+      const p = calculatePricing();
+      const orderNumber = "SHM-" + Math.floor(1000 + Math.random() * 9000);
+      const kitchenNotes = document.getElementById("kitchenNotesInput").value.trim();
+      const addressText = document.getElementById("deliveryAddressText").value.trim();
+
+      // حساب وقت الحذف التلقائي إذا فعّله صاحب المطعم
+      const retentionHours = Number(STORE_CONFIG.autoDeleteHours || 0);
+      const expiresAtMs = retentionHours > 0 ? Date.now() + (retentionHours * 3600 * 1000) : null;
+
+      const orderDoc = {
+        storeId: STORE_CONFIG.storeId,
+        storeName: STORE_CONFIG.storeName,
+        whatsappPhone: STORE_CONFIG.whatsappPhone,
+        orderNumber,
+        status: "PENDING_VERIFICATION",
+        orderType: incomingOrder.orderType || "pickup",
+        deliveryInfo: incomingOrder.orderType === "delivery" ? {
+          addressText,
+          coords: deliveryCoords || null,
+          mapsUrl: deliveryCoords ? `https://www.google.com/maps?q=${deliveryCoords.lat},${deliveryCoords.lng}` : null
+        } : null,
+        kitchenNotes: kitchenNotes || null,
+        customer: {
+          name: document.getElementById("customerNameInput").value.trim(),
+          phone: document.getElementById("customerPhoneInput").value.trim()
+        },
+        items: incomingOrder.items,
+        coupon: appliedCoupon ? {
+          code: appliedCoupon.code,
+          discountAmount: p.discount
+        } : null,
+        pricing: {
+          subtotal: p.subtotal,
+          deliveryFee: p.delivery,
+          serviceFee: p.customerService,
+          merchantAbsorbedFee: STORE_CONFIG.feeBearer === "merchant" ? p.rawService : 0,
+          discountAmount: p.discount,
+          feeBearer: STORE_CONFIG.feeBearer,
+          totalDue: p.totalDue
+        },
+        payment: selectedPaymentMethod === "ShamCash" ? {
+          method: "ShamCash",
+          receiptType: uploadedReceipt.type,
+          receiptName: uploadedReceipt.name,
+          receiptData: uploadedReceipt.dataUrl,
+          extractedTx: uploadedReceipt.extracted?.txNumber || null,
+          extractedAmount: uploadedReceipt.extracted?.amountText || null,
+          termsAccepted: true
+        } : {
+          method: "COD",
+          receiptType: null,
+          receiptData: null,
+          termsAccepted: true
+        },
+        verification: {
+          verifiedBy: null,
+          verifiedAt: null,
+          rejectionReason: null
+        },
+        expiresAtMs,
+        createdAt: serverTimestamp()
+      };
+
+      try {
+        const docRef = await addDoc(collection(db, ORDERS_COLLECTION), orderDoc);
+        if (appliedCoupon?.id) {
+          await updateDoc(doc(db, COUPONS_COLLECTION, appliedCoupon.id), {
+            usedCount: increment(1)
+          }).catch(() => {});
+        }
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.delete("data");
+        newUrl.searchParams.set("orderId", docRef.id);
+        window.history.replaceState({}, "", newUrl);
+        listenToLiveInvoice(docRef.id);
+      } catch (err) {
+        alert("تعذر إرسال الطلب:\n" + (err.message || err));
+        btn.disabled = false;
+        btn.classList.remove("opacity-75");
+        btnText.textContent = "إرسال";
+      }
+    });
+
+    function playPagerChime() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (_) {}
+    }
+
+    function updatePagerSteps(activeStep, isRejected = false) {
+      [1, 2, 3, 4].forEach(s => {
+        const el = document.getElementById(`step${s}`);
+        if (isRejected) el.className = "p-2 rounded-lg border bg-rose-100/60 border-rose-200 text-rose-800 opacity-60";
+        else if (s < activeStep) el.className = "p-2 rounded-lg border bg-emerald-600 border-emerald-600 text-white";
+        else if (s === activeStep) el.className = "p-2 rounded-lg border-2 bg-white border-slate-900 text-slate-900 shadow-2xs";
+        else el.className = "p-2 rounded-lg border bg-white/50 border-black/10 text-slate-500";
+      });
+    }
+
+    function listenToLiveInvoice(orderId) {
+      document.getElementById("checkoutSection").classList.add("hidden");
+      document.getElementById("invoiceSection").classList.remove("hidden");
+
+      onSnapshot(doc(db, ORDERS_COLLECTION, orderId), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (lastKnownStatus && lastKnownStatus !== data.status && (data.status === "READY" || data.status === "CONFIRMED")) {
+          playPagerChime();
+        }
+        lastKnownStatus = data.status;
+        renderInvoiceAndPager(data);
+      });
+    }
+
+    function renderInvoiceAndPager(data) {
+      const card = document.getElementById("pagerCard");
+      const header = document.getElementById("liveStatusHeader");
+      const pill = document.getElementById("invStatusPill");
+      const auditText = document.getElementById("invAuditText");
+      const storePhone = data.whatsappPhone || STORE_CONFIG.whatsappPhone;
+
+      document.getElementById("pagerOrderCode").textContent = data.orderNumber;
+      document.getElementById("goToTrackPageBtn").href = `track.html?order=${encodeURIComponent(data.orderNumber)}`;
+
+      // زر واتساب العام في الفاتورة
+      document.getElementById("invWhatsappSupportBtn").href = buildWhatsAppUrl(
+        storePhone,
+        `مرحباً، أود الاستفسار عن طلبي رقم ${data.orderNumber}.`
+      );
+
+      if (data.status === "PENDING_VERIFICATION") {
+        card.className = "rounded-2xl p-5 border bg-amber-50 border-amber-300 text-amber-950 space-y-4";
+        header.innerHTML = `
+          <span class="w-3.5 h-3.5 mt-1 rounded-full bg-amber-500 animate-ping shrink-0"></span>
+          <div>
+            <h3 class="font-extrabold text-base">بانتظار مراجعة وموافقة المطعم</h3>
+            <p class="text-xs text-amber-800 mt-0.5">${data.payment?.method === "COD" ? "يراجع المطعم تفاصيل طلبك (الدفع عند الاستلام)." : "يراجع الكاشير الآن إيصال شام كاش المرفق."}</p>
+          </div>
+        `;
+        updatePagerSteps(1);
+        pill.textContent = "قيد المراجعة";
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
+        auditText.textContent = "حالة التحقق: بانتظار موافقة المطعم.";
+      } else if (data.status === "CONFIRMED") {
+        card.className = "rounded-2xl p-5 border bg-sky-50 border-sky-300 text-sky-950 space-y-4";
+        header.innerHTML = `
+          <span class="w-7 h-7 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold text-sm shrink-0">✓</span>
+          <div>
+            <h3 class="font-extrabold text-base">تم قبول الطلب وتأكيده!</h3>
+            <p class="text-xs text-sky-800 mt-0.5">طلبك دخل مرحلة التحضير في المطبخ الآن.</p>
+          </div>
+        `;
+        updatePagerSteps(2);
+        pill.textContent = "مؤكد";
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800";
+        auditText.textContent = `تم الاعتماد من قبل (${data.verification?.verifiedBy || "المطعم"}).`;
+      } else if (data.status === "PREPARING") {
+        card.className = "rounded-2xl p-5 border bg-orange-50 border-orange-300 text-orange-950 space-y-4";
+        header.innerHTML = `
+          <span class="text-xl shrink-0">🔥</span>
+          <div>
+            <h3 class="font-extrabold text-base">طلبك قيد التحضير الآن في المطبخ</h3>
+            <p class="text-xs text-orange-800 mt-0.5">يعمل فريق المطبخ على تجهيز وجبتك.</p>
+          </div>
+        `;
+        updatePagerSteps(3);
+        pill.textContent = "قيد التحضير";
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800";
+      } else if (data.status === "READY") {
+        card.className = "rounded-2xl p-5 border-2 bg-emerald-50 border-emerald-500 text-emerald-950 space-y-4 shadow-md";
+        header.innerHTML = `
+          <span class="text-2xl animate-bounce shrink-0">🔔</span>
+          <div>
+            <h3 class="font-extrabold text-base text-emerald-900">
+              ${data.orderType === "delivery" ? "طلبك جاهز وخرج للتوصيل إليك!" : "طلبك جاهز للاستلام الآن من الكاونتر!"}
+            </h3>
+            <p class="text-xs text-emerald-800 mt-0.5">يرجى إبراز رقم الفاتورة (${data.orderNumber}) عند الاستلام.</p>
+          </div>
+        `;
+        updatePagerSteps(4);
+        pill.textContent = "جاهز للاستلام";
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      } else if (data.status === "COMPLETED") {
+        card.className = "rounded-2xl p-5 border bg-slate-100 border-slate-300 text-slate-900 space-y-4";
+        header.innerHTML = `
+          <span class="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs shrink-0">✓</span>
+          <div>
+            <h3 class="font-extrabold text-base">تم تسليم الطلب بنجاح — صحة وعافية!</h3>
+          </div>
+        `;
+        updatePagerSteps(5);
+        pill.textContent = "مكتملة";
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800";
+      } else if (data.status === "REJECTED") {
+        const reason = data.verification?.rejectionReason || "تعذر قبول الطلب";
+        const rejectWaUrl = buildWhatsAppUrl(
+          storePhone,
+          `مرحباً، بخصوص الطلب رقم ${data.orderNumber} في ${data.storeName}، تم رفض الطلب بسبب: "${reason}". أرجو المتابعة.`
+        );
+        card.className = "rounded-2xl p-5 border bg-rose-50 border-rose-300 text-rose-950 space-y-3";
+        header.innerHTML = `
+          <div class="w-full space-y-2.5">
+            <h3 class="font-extrabold text-base">تم رفض الطلب من قبل المطعم</h3>
+            <p class="text-xs text-rose-800"><strong>السبب:</strong> ${reason}</p>
+            <p class="text-[11px] text-rose-700">في حال تم خصم الرصيد من محفظتك أو لأي استفسار، تواصل مباشرة مع إدارة المطعم وزوّدهم برقم الفاتورة (${data.orderNumber}):</p>
+            <a href="${rejectWaUrl}" target="_blank" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-2xs transition">
+              <span>اضغط هنا للتواصل عبر واتساب (${storePhone}) ↗</span>
+            </a>
+          </div>
+        `;
+        updatePagerSteps(0, true);
+        pill.textContent = "مرفوضة";
+        pill.className = "inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
+        auditText.textContent = `حالة التحقق: مرفوضة (${reason}).`;
+      }
+
+      document.getElementById("invStoreName").textContent = data.storeName;
+      document.getElementById("invOrderNumber").textContent = data.orderNumber;
+      document.getElementById("invCustomerName").textContent = data.customer?.name || "-";
+      document.getElementById("invCustomerPhone").textContent = data.customer?.phone || "";
+      document.getElementById("invReceiptInfo").textContent = data.payment?.method === "COD"
+        ? "الدفع نقداً عند الاستلام (COD)"
+        : (data.payment?.receiptType === "pdf" ? "شام كاش (إيصال PDF مرفق)" : "شام كاش (صورة إيصال مرفقة)");
+      document.getElementById("invExtractedTx").textContent = data.payment?.extractedTx
+        ? `رقم العملية: ${data.payment.extractedTx}`
+        : "";
+
+      const delBox = document.getElementById("invDeliveryBox");
+      if (data.orderType === "delivery" && data.deliveryInfo) {
+        delBox.classList.remove("hidden");
+        document.getElementById("invDeliveryAddress").textContent = data.deliveryInfo.addressText || "";
+        const mapLink = document.getElementById("invDeliveryMapLink");
+        if (data.deliveryInfo.mapsUrl) {
+          mapLink.href = data.deliveryInfo.mapsUrl;
+          mapLink.classList.remove("hidden");
+        } else {
+          mapLink.classList.add("hidden");
+        }
+      } else {
+        delBox.classList.add("hidden");
+      }
+
+      const notesBox = document.getElementById("invNotesBox");
+      if (data.kitchenNotes) {
+        notesBox.classList.remove("hidden");
+        document.getElementById("invNotesText").textContent = data.kitchenNotes;
+      } else {
+        notesBox.classList.add("hidden");
+      }
+
+      const dateObj = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
+      document.getElementById("invDateText").textContent = dateObj.toLocaleString("ar-SY");
+
+      document.getElementById("invItemsBody").innerHTML = (data.items || []).map(item => `
+        <tr>
+          <td class="py-2 font-semibold text-slate-800">${item.name}</td>
+          <td class="py-2 text-center text-slate-600">${item.qty}</td>
+          <td class="py-2 text-left font-semibold text-slate-800">${formatSYP(item.price * item.qty)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("invSubtotal").textContent = formatSYP(data.pricing?.subtotal);
+      if (data.pricing?.deliveryFee > 0) {
+        document.getElementById("invDeliveryRow").classList.remove("hidden");
+        document.getElementById("invDelivery").textContent = formatSYP(data.pricing.deliveryFee);
+      } else {
+        document.getElementById("invDeliveryRow").classList.add("hidden");
+      }
+
+      document.getElementById("invServiceLabel").textContent = data.pricing?.feeBearer === "merchant"
+        ? "رسوم الخدمة (مغطاة من المطعم)"
+        : "رسوم الخدمة";
+      document.getElementById("invService").textContent = formatSYP(data.pricing?.serviceFee || 0);
+
+      if (data.pricing?.discountAmount > 0) {
+        document.getElementById("invDiscountRow").classList.remove("hidden");
+        document.getElementById("invDiscountLabel").textContent = `خصم الكوبون (${data.coupon?.code || ""})`;
+        document.getElementById("invDiscount").textContent = `- ${formatSYP(data.pricing.discountAmount)}`;
+      } else {
+        document.getElementById("invDiscountRow").classList.add("hidden");
+      }
+
+      document.getElementById("invTotal").textContent = formatSYP(data.pricing?.totalDue);
+    }
+
+    document.getElementById("copyInvoiceLinkBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(window.location.href);
+      const btn = document.getElementById("copyInvoiceLinkBtn");
+      btn.textContent = "تم نسخ الرابط ✓";
+      setTimeout(() => btn.textContent = "نسخ رابط الفاتورة والبيجر", 2000);
+    });
+
+    // التهيئة
+    (async function init() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("orderId")) {
+        await loadLiveStoreSettings(STORE_CONFIG.storeId);
+        listenToLiveInvoice(params.get("orderId"));
+      } else {
+        if (params.get("data")) {
+          const decoded = decodePayload(params.get("data"));
+          if (decoded && Array.isArray(decoded.items) && decoded.items.length > 0) {
+            incomingOrder = decoded;
+            if (decoded.storeId) STORE_CONFIG.storeId = decoded.storeId;
+          }
+        }
+        await loadLiveStoreSettings(STORE_CONFIG.storeId);
+        renderCheckout();
+      }
+    })();
+  </script>
+</body>
+</html>
