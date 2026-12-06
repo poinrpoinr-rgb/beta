@@ -3,77 +3,234 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>شاشة المطبخ والكاشير — التحقق والبيجر</title>
+  <title>لوحة المطعم والمطبخ — الإدارة والبيجر</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>body { font-family: 'Cairo', sans-serif; background-color: #0f172a; }</style>
 </head>
 <body class="text-slate-100 min-h-screen">
 
-  <!-- شاشة تسجيل الدخول بقوقل -->
+  <!-- تسجيل الدخول بقوقل -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center space-y-5 shadow-xl">
       <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto font-extrabold text-xl border border-emerald-500/30">
         SC
       </div>
       <div>
-        <h1 class="text-xl font-extrabold text-white">لوحة الكاشير والمطبخ</h1>
-        <p class="text-xs text-slate-400 mt-1">سجّل الدخول بحساب Google لمطابقة إيصالات شام كاش وإدارة بيجر الطلبات.</p>
+        <h1 class="text-xl font-extrabold text-white">لوحة إدارة المطعم والمطبخ</h1>
+        <p class="text-xs text-slate-400 mt-1">سجّل الدخول بحساب Google لإدارة الطلبات، الكوبونات، وإعدادات الرسوم.</p>
       </div>
       <button type="button" id="googleLoginBtn" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-bold py-3 px-4 rounded-xl transition text-sm">
         تسجيل الدخول باستخدام Google
       </button>
-      <p id="authErrorMsg" class="text-xs text-rose-400 bg-rose-950/60 border border-rose-800 rounded-xl p-3 hidden text-right leading-relaxed"></p>
+      <p id="authErrorMsg" class="text-xs text-rose-400 bg-rose-950/60 border border-rose-800 rounded-xl p-3 hidden text-right"></p>
     </div>
   </div>
 
   <!-- لوحة التحكم -->
   <div id="dashboardScreen" class="hidden max-w-6xl mx-auto px-4 py-6 space-y-6">
     
+    <!-- الترويسة -->
     <header class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <h1 class="font-extrabold text-lg text-white">شاشة الكاشير والمطبخ — إدارة الإيصالات والبيجر</h1>
+          <h1 class="font-extrabold text-lg text-white">لوحة إدارة المطعم والمطبخ</h1>
         </div>
         <p id="userEmailBadge" class="text-xs text-slate-400 mt-0.5"></p>
       </div>
 
-      <div class="flex items-center gap-2">
-        <a href="track.html" target="_blank" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-lg transition">
-          بيجر التتبع ↗
-        </a>
-        <a href="menu.html" target="_blank" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-lg transition">
-          المنيو ↗
-        </a>
-        <button type="button" id="logoutBtn" class="text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 px-3 py-2 rounded-lg transition">
+      <!-- التبويبات الرئيسية -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-main-tab="ordersTab" class="main-tab-btn bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-xl transition">
+          الطلبات والبيجر
+        </button>
+        <button type="button" data-main-tab="couponsTab" class="main-tab-btn bg-slate-700 text-slate-200 hover:bg-slate-600 font-bold text-xs px-4 py-2 rounded-xl transition">
+          كوبونات الخصم
+        </button>
+        <button type="button" data-main-tab="settingsTab" class="main-tab-btn bg-slate-700 text-slate-200 hover:bg-slate-600 font-bold text-xs px-4 py-2 rounded-xl transition">
+          إعدادات المتجر والحذف التلقائي
+        </button>
+        <button type="button" id="logoutBtn" class="text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 px-3 py-2 rounded-xl transition">
           خروج
         </button>
       </div>
     </header>
 
-    <!-- فلاتر مراحل العمل -->
-    <div class="flex flex-wrap gap-2 text-xs font-bold">
-      <button type="button" data-filter="PENDING_VERIFICATION" class="filter-btn bg-amber-500 text-slate-950 px-4 py-2 rounded-xl transition">
-        1. بانتظار التحقق (<span id="countPending">0</span>)
-      </button>
-      <button type="button" data-filter="ACTIVE_KITCHEN" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
-        2. نشطة بالمطبخ والبيجر (<span id="countActive">0</span>)
-      </button>
-      <button type="button" data-filter="COMPLETED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
-        3. مُسلّمة (<span id="countCompleted">0</span>)
-      </button>
-      <button type="button" data-filter="REJECTED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
-        مرفوضة (<span id="countRejected">0</span>)
-      </button>
-    </div>
+    <!-- التبويب 1: الطلبات والبيجر -->
+    <section id="ordersTab" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+          <button type="button" data-filter="PENDING_VERIFICATION" class="filter-btn bg-amber-500 text-slate-950 px-4 py-2 rounded-xl transition">
+            1. بانتظار الموافقة (<span id="countPending">0</span>)
+          </button>
+          <button type="button" data-filter="ACTIVE_KITCHEN" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
+            2. نشطة بالمطبخ (<span id="countActive">0</span>)
+          </button>
+          <button type="button" data-filter="COMPLETED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
+            3. مُسلّمة (<span id="countCompleted">0</span>)
+          </button>
+          <button type="button" data-filter="REJECTED" class="filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 px-4 py-2 rounded-xl transition">
+            مرفوضة (<span id="countRejected">0</span>)
+          </button>
+        </div>
 
-    <!-- شبكة الطلبات -->
-    <div id="ordersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <span id="autoCleanupStatusBadge" class="text-[11px] text-slate-400"></span>
+      </div>
+
+      <div id="ordersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- التبويب 2: كوبونات الخصم -->
+    <section id="couponsTab" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- نموذج إنشاء كوبون -->
+      <form id="createCouponForm" class="bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-4 h-fit">
+        <h2 class="font-extrabold text-base text-white border-b border-slate-700 pb-3">إنشاء كوبون خصم جديد</h2>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">كود الكوبون</label>
+          <input type="text" id="cpCode" required dir="ltr" placeholder="مثال: SHAM10" class="w-full uppercase font-mono bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">نوع الخصم</label>
+            <select id="cpType" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+              <option value="percent">نسبة مئوية (%)</option>
+              <option value="fixed">مبلغ ثابت (ل.س)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">قيمة الخصم</label>
+            <input type="number" id="cpValue" required min="1" placeholder="10 أو 5000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">لمن يُطبق الخصم؟</label>
+          <select id="cpTargetType" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+            <option value="all">لجميع الزبائن</option>
+            <option value="delivery">لطلبات التوصيل فقط</option>
+            <option value="pickup">لطلبات الاستلام من المطعم فقط</option>
+            <option value="phone">لزبون محدد برقم جواله</option>
+          </select>
+        </div>
+
+        <div id="cpTargetPhoneBox" class="hidden">
+          <label class="block text-xs font-bold text-slate-300 mb-1">رقم جوال الزبون المستهدف</label>
+          <input type="tel" id="cpTargetPhone" placeholder="09xxxxxxxx" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">عدد المستخدمين (0 = غير محدود)</label>
+            <input type="number" id="cpMaxUses" value="10" min="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">أقل قيمة للطلب (ل.س)</label>
+            <input type="number" id="cpMinSubtotal" value="0" min="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">
+          + حفظ وتفعيل الكوبون
+        </button>
+      </form>
+
+      <!-- قائمة الكوبونات الحالية -->
+      <div class="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-4">
+        <h2 class="font-extrabold text-base text-white border-b border-slate-700 pb-3">الكوبونات المُنشأة</h2>
+        <div id="couponsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- التبويب 3: إعدادات المتجر والرسوم والحذف التلقائي -->
+    <section id="settingsTab" class="hidden max-w-3xl mx-auto">
+      <form id="storeSettingsForm" class="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-5">
+        <div class="border-b border-slate-700 pb-3">
+          <h2 class="font-extrabold text-base text-white">إعدادات المتجر، الرسوم، والحذف التلقائي</h2>
+          <p class="text-xs text-slate-400 mt-0.5">أي تعديل تحفظه هنا ينعكس فوراً على صفحة الزبون (checkout.html).</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">اسم المطعم</label>
+            <input type="text" id="setStoreName" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">رقم واتساب التواصل للمطعم</label>
+            <input type="tel" id="setWhatsappPhone" required placeholder="0997056205" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">عنوان محفظة شام كاش</label>
+            <input type="text" id="setShamCashAccount" dir="ltr" class="w-full font-mono bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">اسم صاحب محفظة شام كاش</label>
+            <input type="text" id="setShamCashHolder" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+        </div>
+
+        <!-- الرسوم -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-700">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">رسوم التوصيل (ل.س)</label>
+            <input type="number" id="setDeliveryFee" min="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">رسوم الخدمة (ل.س)</label>
+            <input type="number" id="setServiceFee" min="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">من يتحمل رسوم الخدمة؟</label>
+            <select id="setFeeBearer" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+              <option value="customer">الزبون (تُضاف للفاتورة)</option>
+              <option value="merchant">المطعم (0 على الزبون)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- وسائل الدفع المفعلة -->
+        <div class="pt-2 border-t border-slate-700 space-y-2">
+          <label class="block text-xs font-bold text-slate-300">طرق الدفع المتاحة للزبائن:</label>
+          <div class="flex flex-wrap gap-4 text-sm">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="setEnableShamCash" checked class="rounded text-emerald-500" />
+              <span>الدفع عبر شام كاش</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="setEnableCOD" checked class="rounded text-emerald-500" />
+              <span>الدفع نقداً عند الاستلام (COD)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- خيار الحذف التلقائي -->
+        <div class="pt-2 border-t border-slate-700 space-y-2">
+          <label class="block text-xs font-bold text-amber-300">🗑️ الحذف التلقائي للطلبات القديمة</label>
+          <p class="text-[11px] text-slate-400">اختر المدة التي يتم بعدها حذف الطلبات المنتهية تلقائياً لتنظيف لوحة المطبخ:</p>
+          <select id="setAutoDeleteHours" class="w-full sm:w-72 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+            <option value="0">معطّل (الاحتفاظ بجميع الطلبات)</option>
+            <option value="1">كل نهاية ساعة (1 ساعة)</option>
+            <option value="3">كل 3 ساعات</option>
+            <option value="24">كل نهاية يوم (24 ساعة)</option>
+            <option value="168">كل نهاية أسبوع (7 أيام)</option>
+            <option value="720">كل نهاية شهر (30 يوماً)</option>
+          </select>
+        </div>
+
+        <button type="submit" id="saveSettingsBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition">
+          حفظ جميع الإعدادات
+        </button>
+      </form>
+    </section>
 
   </div>
 
-  <!-- نافذة معاينة إيصال شام كاش (صورة أو PDF) -->
+  <!-- نافذة معاينة الإيصال -->
   <div id="receiptModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-2xl w-full p-4 space-y-3 flex flex-col max-h-[90vh]">
       <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
@@ -104,7 +261,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-    import { initializeFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+    import { initializeFirestore, collection, query, orderBy, onSnapshot, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD7Pb7J9eUQjOTvTgmUPah4xgKJN7sW2Sg",
@@ -119,32 +276,39 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = initializeFirestore(app, { experimentalForceLongPolling: true });
-    const COLLECTION_NAME = "beta_orders";
+
+    const STORE_ID = "rest_041";
+    const ORDERS_COLLECTION = "beta_orders";
+    const SETTINGS_COLLECTION = "beta_store_settings";
+    const COUPONS_COLLECTION = "beta_coupons";
 
     let currentUser = null;
     let allOrders = [];
     let activeFilter = "PENDING_VERIFICATION";
     let pendingRejectOrderId = null;
     let initialLoadDone = false;
+    let currentSettings = {
+      storeName: "مطعم الشام التجريبي",
+      whatsappPhone: "0997056205",
+      shamCashAccount: "362092ca98aed55ba1512ddcf21b7ae5",
+      shamCashHolder: "منار فراس سالم",
+      deliveryFee: 10000,
+      serviceFee: 2500,
+      feeBearer: "customer",
+      enableShamCash: true,
+      enableCOD: true,
+      autoDeleteHours: 0
+    };
 
+    // تسجيل الدخول بقوقل
     const loginBtn = document.getElementById("googleLoginBtn");
     const errEl = document.getElementById("authErrorMsg");
 
-    function showAuthError(err) {
-      let hint = "";
-      if (err?.code === "auth/unauthorized-domain") {
-        hint = `<br><strong>الحل:</strong> أضف النطاق <code>${window.location.hostname}</code> في Firebase Console تحت Authentication ← Settings ← Authorized domains.`;
-      } else if (err?.code === "auth/operation-not-allowed") {
-        hint = `<br><strong>الحل:</strong> فعّل خيار Google من Authentication ← Sign-in method داخل لوحة Firebase.`;
-      }
-      errEl.innerHTML = `تعذر تسجيل الدخول (${err?.code || "خطأ"}): ${err?.message || err}${hint}`;
-      errEl.classList.remove("hidden");
-      loginBtn.disabled = false;
-      loginBtn.textContent = "تسجيل الدخول باستخدام Google";
-    }
-
     getRedirectResult(auth).catch((err) => {
-      if (err) showAuthError(err);
+      if (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      }
     });
 
     loginBtn.addEventListener("click", async () => {
@@ -152,34 +316,51 @@
       errEl.classList.add("hidden");
       loginBtn.disabled = true;
       loginBtn.textContent = "جاري فتح نافذة Google...";
-
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
-        if (err?.code === "auth/popup-blocked" || err?.code === "auth/cancelled-popup-request") {
-          loginBtn.textContent = "جاري التحويل لصفحة Google...";
+        if (err?.code === "auth/popup-blocked") {
           await signInWithRedirect(auth, provider);
         } else {
-          showAuthError(err);
+          errEl.textContent = "تعذر تسجيل الدخول: " + err.message;
+          errEl.classList.remove("hidden");
+          loginBtn.disabled = false;
+          loginBtn.textContent = "تسجيل الدخول باستخدام Google";
         }
       }
     });
 
     document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
 
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       if (user) {
         document.getElementById("loginScreen").classList.add("hidden");
         document.getElementById("dashboardScreen").classList.remove("hidden");
         document.getElementById("userEmailBadge").textContent = `الحساب النشط: ${user.email}`;
+        await loadSettings();
         subscribeToOrders();
+        subscribeToCoupons();
+        setInterval(runAutoCleanup, 60000);
       } else {
         document.getElementById("loginScreen").classList.remove("hidden");
         document.getElementById("dashboardScreen").classList.add("hidden");
-        loginBtn.disabled = false;
-        loginBtn.textContent = "تسجيل الدخول باستخدام Google";
       }
+    });
+
+    // التبديل بين التبويبات الرئيسية
+    document.querySelectorAll(".main-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.mainTab;
+        ["ordersTab", "couponsTab", "settingsTab"].forEach(id => {
+          document.getElementById(id).classList.toggle("hidden", id !== target);
+        });
+        document.querySelectorAll(".main-tab-btn").forEach(b => {
+          b.className = b.dataset.mainTab === target
+            ? "main-tab-btn bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-xl transition"
+            : "main-tab-btn bg-slate-700 text-slate-200 hover:bg-slate-600 font-bold text-xs px-4 py-2 rounded-xl transition";
+        });
+      });
     });
 
     function formatSYP(num) {
@@ -201,8 +382,160 @@
       } catch (_) {}
     }
 
+    // 1. إدارة الإعدادات والحذف التلقائي
+    async function loadSettings() {
+      try {
+        const snap = await getDoc(doc(db, SETTINGS_COLLECTION, STORE_ID));
+        if (snap.exists()) currentSettings = { ...currentSettings, ...snap.data() };
+      } catch (_) {}
+
+      document.getElementById("setStoreName").value = currentSettings.storeName;
+      document.getElementById("setWhatsappPhone").value = currentSettings.whatsappPhone;
+      document.getElementById("setShamCashAccount").value = currentSettings.shamCashAccount;
+      document.getElementById("setShamCashHolder").value = currentSettings.shamCashHolder;
+      document.getElementById("setDeliveryFee").value = currentSettings.deliveryFee;
+      document.getElementById("setServiceFee").value = currentSettings.serviceFee;
+      document.getElementById("setFeeBearer").value = currentSettings.feeBearer;
+      document.getElementById("setEnableShamCash").checked = currentSettings.enableShamCash !== false;
+      document.getElementById("setEnableCOD").checked = currentSettings.enableCOD !== false;
+      document.getElementById("setAutoDeleteHours").value = String(currentSettings.autoDeleteHours || 0);
+    }
+
+    document.getElementById("storeSettingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("saveSettingsBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري الحفظ...";
+
+      currentSettings = {
+        storeName: document.getElementById("setStoreName").value.trim(),
+        whatsappPhone: document.getElementById("setWhatsappPhone").value.trim(),
+        shamCashAccount: document.getElementById("setShamCashAccount").value.trim(),
+        shamCashHolder: document.getElementById("setShamCashHolder").value.trim(),
+        deliveryFee: Number(document.getElementById("setDeliveryFee").value || 0),
+        serviceFee: Number(document.getElementById("setServiceFee").value || 0),
+        feeBearer: document.getElementById("setFeeBearer").value,
+        enableShamCash: document.getElementById("setEnableShamCash").checked,
+        enableCOD: document.getElementById("setEnableCOD").checked,
+        autoDeleteHours: Number(document.getElementById("setAutoDeleteHours").value || 0)
+      };
+
+      try {
+        await setDoc(doc(db, SETTINGS_COLLECTION, STORE_ID), currentSettings, { merge: true });
+        await runAutoCleanup();
+        alert("✓ تم حفظ إعدادات المتجر وتطبيقها فوراً.");
+      } catch (err) {
+        alert("خطأ أثناء الحفظ: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "حفظ جميع الإعدادات";
+      }
+    });
+
+    async function runAutoCleanup() {
+      const hours = Number(currentSettings.autoDeleteHours || 0);
+      const badge = document.getElementById("autoCleanupStatusBadge");
+      if (hours <= 0) {
+        badge.textContent = "الحذف التلقائي: معطّل";
+        return;
+      }
+      badge.textContent = `الحذف التلقائي مفعّل (كل ${hours} ساعة)`;
+      const now = Date.now();
+      const maxAgeMs = hours * 3600 * 1000;
+
+      for (const order of allOrders) {
+        const createdMs = order.createdAt?.toMillis ? order.createdAt.toMillis() : null;
+        const isExpired = (order.expiresAtMs && now >= order.expiresAtMs) || (createdMs && (now - createdMs) >= maxAgeMs);
+        if (isExpired) {
+          await deleteDoc(doc(db, ORDERS_COLLECTION, order.id)).catch(() => {});
+        }
+      }
+    }
+
+    // 2. إدارة الكوبونات
+    document.getElementById("cpTargetType").addEventListener("change", (e) => {
+      document.getElementById("cpTargetPhoneBox").classList.toggle("hidden", e.target.value !== "phone");
+    });
+
+    document.getElementById("createCouponForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = document.getElementById("cpCode").value.trim().toUpperCase();
+      const targetType = document.getElementById("cpTargetType").value;
+      const couponData = {
+        storeId: STORE_ID,
+        code,
+        discountType: document.getElementById("cpType").value,
+        discountValue: Number(document.getElementById("cpValue").value),
+        targetType,
+        targetPhone: targetType === "phone" ? document.getElementById("cpTargetPhone").value.trim() : null,
+        maxUses: Number(document.getElementById("cpMaxUses").value || 0),
+        usedCount: 0,
+        minSubtotal: Number(document.getElementById("cpMinSubtotal").value || 0),
+        active: true,
+        createdAt: serverTimestamp()
+      };
+
+      try {
+        await addDoc(collection(db, COUPONS_COLLECTION), couponData);
+        document.getElementById("createCouponForm").reset();
+        document.getElementById("cpTargetPhoneBox").classList.add("hidden");
+      } catch (err) {
+        alert("تعذر إنشاء الكوبون: " + err.message);
+      }
+    });
+
+    function subscribeToCoupons() {
+      const q = query(collection(db, COUPONS_COLLECTION), orderBy("createdAt", "desc"));
+      onSnapshot(q, (snap) => {
+        const list = document.getElementById("couponsList");
+        if (snap.empty) {
+          list.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">لا توجد كوبونات خصم حالياً.</p>`;
+          return;
+        }
+        const targetLabels = {
+          all: "للجميع",
+          delivery: "للتوصيل فقط",
+          pickup: "للاستلام فقط",
+          phone: "لرقم محدد"
+        };
+        list.innerHTML = snap.docs.map(d => {
+          const c = d.data();
+          const valText = c.discountType === "percent" ? `${c.discountValue}%` : formatSYP(c.discountValue);
+          const usageText = c.maxUses > 0 ? `${c.usedCount || 0} / ${c.maxUses} مستخدم` : `${c.usedCount || 0} (غير محدود)`;
+          return `
+            <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-extrabold text-sm text-emerald-400">${c.code}</span>
+                  <span class="text-xs bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded font-bold">خصم ${valText}</span>
+                  <span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">${targetLabels[c.targetType] || "للجميع"} ${c.targetPhone ? `(${c.targetPhone})` : ""}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">الاستخدام: ${usageText} ${c.minSubtotal > 0 ? `• الحد الأدنى: ${formatSYP(c.minSubtotal)}` : ""}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="window.toggleCoupon('${d.id}', ${!c.active})" class="text-xs px-2.5 py-1.5 rounded-lg font-bold ${c.active ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"}">
+                  ${c.active ? "إيقاف" : "تفعيل"}
+                </button>
+                <button type="button" onclick="window.deleteCoupon('${d.id}')" class="text-xs bg-rose-500/20 text-rose-300 px-2.5 py-1.5 rounded-lg font-bold">
+                  حذف
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      });
+    }
+
+    window.toggleCoupon = async (id, state) => {
+      await updateDoc(doc(db, COUPONS_COLLECTION, id), { active: state });
+    };
+    window.deleteCoupon = async (id) => {
+      if (confirm("حذف هذا الكوبون نهائياً؟")) await deleteDoc(doc(db, COUPONS_COLLECTION, id));
+    };
+
+    // 3. إدارة الطلبات والبيجر
     function subscribeToOrders() {
-      const q = query(collection(db, COLLECTION_NAME), orderBy("createdAt", "desc"));
+      const q = query(collection(db, ORDERS_COLLECTION), orderBy("createdAt", "desc"));
       onSnapshot(q, (snapshot) => {
         if (initialLoadDone) {
           snapshot.docChanges().forEach(change => {
@@ -213,14 +546,9 @@
         }
         initialLoadDone = true;
         allOrders = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        runAutoCleanup();
         updateCounters();
         renderOrders();
-      }, (error) => {
-        document.getElementById("ordersGrid").innerHTML = `
-          <div class="col-span-full bg-rose-950/60 border border-rose-700 text-rose-200 p-4 rounded-2xl text-sm">
-            تعذر جلب الطلبات: ${error.message}
-          </div>
-        `;
       });
     }
 
@@ -255,16 +583,17 @@
       }
 
       const statusMeta = {
-        PENDING_VERIFICATION: { label: "بانتظار التحقق", cls: "bg-amber-500/20 text-amber-300 border-amber-500/40" },
-        CONFIRMED: { label: "مؤكد الدفع", cls: "bg-sky-500/20 text-sky-300 border-sky-500/40" },
+        PENDING_VERIFICATION: { label: "بانتظار الموافقة", cls: "bg-amber-500/20 text-amber-300 border-amber-500/40" },
+        CONFIRMED: { label: "مؤكد", cls: "bg-sky-500/20 text-sky-300 border-sky-500/40" },
         PREPARING: { label: "قيد التحضير 🔥", cls: "bg-orange-500/20 text-orange-300 border-orange-500/40" },
-        READY: { label: "جاهز للاستلام 🔔", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
+        READY: { label: "جاهز 🔔", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
         COMPLETED: { label: "تم التسليم ✓", cls: "bg-slate-700 text-slate-300 border-slate-600" },
         REJECTED: { label: "مرفوض", cls: "bg-rose-500/20 text-rose-300 border-rose-500/40" }
       };
 
       grid.innerHTML = filtered.map(order => {
         const meta = statusMeta[order.status] || statusMeta.PENDING_VERIFICATION;
+        const isCOD = order.payment?.method === "COD";
         const itemsHtml = (order.items || []).map(i => `
           <div class="flex justify-between text-xs text-slate-300 py-1">
             <span>${i.name} × ${i.qty}</span>
@@ -277,7 +606,7 @@
           actionButtons = `
             <div class="grid grid-cols-2 gap-2 pt-2">
               <button type="button" onclick="window.setOrderStatus('${order.id}', 'CONFIRMED')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-                ✓ تأكيد الإيصال واستلام الطلب
+                ${isCOD ? "✓ قبول الطلب (عند الاستلام)" : "✓ تأكيد الإيصال واستلام الطلب"}
               </button>
               <button type="button" onclick="window.openRejectModal('${order.id}')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold py-2.5 rounded-xl text-xs transition">
                 ✕ رفض الطلب
@@ -285,23 +614,11 @@
             </div>
           `;
         } else if (order.status === "CONFIRMED") {
-          actionButtons = `
-            <button type="button" onclick="window.setOrderStatus('${order.id}', 'PREPARING')" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-              🔥 بدء التحضير في المطبخ (تحديث البيجر)
-            </button>
-          `;
+          actionButtons = `<button type="button" onclick="window.setOrderStatus('${order.id}', 'PREPARING')" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-2.5 rounded-xl text-xs transition">🔥 بدء التحضير في المطبخ</button>`;
         } else if (order.status === "PREPARING") {
-          actionButtons = `
-            <button type="button" onclick="window.setOrderStatus('${order.id}', 'READY')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-              🔔 إرسال تنبيه البيجر: الطلب جاهز!
-            </button>
-          `;
+          actionButtons = `<button type="button" onclick="window.setOrderStatus('${order.id}', 'READY')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">🔔 إرسال تنبيه البيجر: الطلب جاهز!</button>`;
         } else if (order.status === "READY") {
-          actionButtons = `
-            <button type="button" onclick="window.setOrderStatus('${order.id}', 'COMPLETED')" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl text-xs transition">
-              ✓ تم التسليم للزبون (إنهاء)
-            </button>
-          `;
+          actionButtons = `<button type="button" onclick="window.setOrderStatus('${order.id}', 'COMPLETED')" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl text-xs transition">✓ تم التسليم للزبون</button>`;
         }
 
         return `
@@ -309,24 +626,46 @@
             <div class="space-y-3">
               <div class="flex items-center justify-between border-b border-slate-700 pb-3">
                 <div>
-                  <span class="font-mono font-extrabold text-base text-white">${order.orderNumber}</span>
-                  <span class="text-xs text-slate-400 block">${order.customer?.name || "زبون"} — ${order.customer?.phone || ""}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono font-extrabold text-base text-white">${order.orderNumber}</span>
+                    <span class="text-[11px] px-2 py-0.5 rounded font-bold ${order.orderType === 'delivery' ? 'bg-sky-500/20 text-sky-300' : 'bg-slate-700 text-slate-300'}">
+                      ${order.orderType === 'delivery' ? 'توصيل' : 'استلام'}
+                    </span>
+                  </div>
+                  <span class="text-xs text-slate-400 block mt-0.5">${order.customer?.name || "زبون"} — ${order.customer?.phone || ""}</span>
                 </div>
                 <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${meta.cls}">${meta.label}</span>
               </div>
 
+              <!-- مربع الدفع والإيصال -->
               <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
                 <div>
-                  <span class="text-[11px] text-slate-400 block">المبلغ المطلوب</span>
+                  <span class="text-[11px] text-slate-400 block">المبلغ المطلوب ${order.coupon ? `(خصم ${order.coupon.code})` : ""}</span>
                   <span class="font-extrabold text-base text-emerald-400">${formatSYP(order.pricing?.totalDue)}</span>
-                  ${order.payment?.extractedTx ? `<span class="text-[11px] text-amber-300 font-mono block">عملية رقم: ${order.payment.extractedTx}</span>` : ""}
                 </div>
-                ${order.payment?.receiptData ? `
+                ${isCOD ? `
+                  <span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold text-xs px-3 py-1.5 rounded-lg">
+                    💵 نقداً عند الاستلام
+                  </span>
+                ` : (order.payment?.receiptData ? `
                   <button type="button" onclick="window.viewReceipt('${order.id}')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-3 py-2 rounded-lg transition shrink-0">
                     📄 معاينة الإيصال (${order.payment.receiptType === 'pdf' ? 'PDF' : 'صورة'})
                   </button>
-                ` : `<span class="text-xs text-slate-500">لا يوجد إيصال</span>`}
+                ` : `<span class="text-xs text-slate-500">بدون إيصال</span>`)}
               </div>
+
+              <!-- عنوان التوصيل والخريطة إن وجد -->
+              ${order.orderType === "delivery" && order.deliveryInfo ? `
+                <div class="bg-sky-950/50 border border-sky-800/70 rounded-xl p-3 text-xs space-y-1.5">
+                  <span class="font-bold text-sky-300 block">📍 عنوان التوصيل:</span>
+                  <p class="text-slate-200">${order.deliveryInfo.addressText || "-"}</p>
+                  ${order.deliveryInfo.mapsUrl ? `
+                    <a href="${order.deliveryInfo.mapsUrl}" target="_blank" class="inline-block bg-sky-600 hover:bg-sky-500 text-white font-bold px-3 py-1 rounded-lg text-[11px] transition">
+                      فتح الموقع على الخريطة ↗
+                    </a>
+                  ` : ""}
+                </div>
+              ` : ""}
 
               <div class="divide-y divide-slate-700/60">${itemsHtml}</div>
 
@@ -353,16 +692,12 @@
     window.viewReceipt = (orderId) => {
       const order = allOrders.find(o => o.id === orderId);
       if (!order?.payment?.receiptData) return;
-
       const modal = document.getElementById("receiptModal");
       const body = document.getElementById("modalReceiptBody");
-      document.getElementById("modalReceiptTitle").textContent = `إيصال الطلب ${order.orderNumber} (${order.payment.receiptName || ""})`;
-
-      if (order.payment.receiptType === "pdf") {
-        body.innerHTML = `<iframe src="${order.payment.receiptData}" class="w-full h-[65vh] rounded-lg bg-white"></iframe>`;
-      } else {
-        body.innerHTML = `<img src="${order.payment.receiptData}" class="max-h-[65vh] rounded-lg object-contain" />`;
-      }
+      document.getElementById("modalReceiptTitle").textContent = `إيصال الطلب ${order.orderNumber}`;
+      body.innerHTML = order.payment.receiptType === "pdf"
+        ? `<iframe src="${order.payment.receiptData}" class="w-full h-[65vh] rounded-lg bg-white"></iframe>`
+        : `<img src="${order.payment.receiptData}" class="max-h-[65vh] rounded-lg object-contain" />`;
       modal.classList.remove("hidden");
     };
 
@@ -372,19 +707,15 @@
     });
 
     window.setOrderStatus = async (orderId, newStatus) => {
-      try {
-        const updatePayload = { status: newStatus };
-        if (newStatus === "CONFIRMED") {
-          updatePayload.verification = {
-            verifiedBy: currentUser.email,
-            verifiedAt: serverTimestamp(),
-            rejectionReason: null
-          };
-        }
-        await updateDoc(doc(db, COLLECTION_NAME, orderId), updatePayload);
-      } catch (err) {
-        alert("خطأ أثناء تحديث الحالة: " + err.message);
+      const updatePayload = { status: newStatus };
+      if (newStatus === "CONFIRMED") {
+        updatePayload.verification = {
+          verifiedBy: currentUser.email,
+          verifiedAt: serverTimestamp(),
+          rejectionReason: null
+        };
       }
+      await updateDoc(doc(db, ORDERS_COLLECTION, orderId), updatePayload);
     };
 
     window.openRejectModal = (orderId) => {
@@ -400,21 +731,16 @@
     document.getElementById("confirmRejectBtn").addEventListener("click", async () => {
       if (!pendingRejectOrderId) return;
       const reason = document.getElementById("rejectReasonSelect").value;
-      try {
-        await updateDoc(doc(db, COLLECTION_NAME, pendingRejectOrderId), {
-          status: "REJECTED",
-          verification: {
-            verifiedBy: currentUser.email,
-            verifiedAt: serverTimestamp(),
-            rejectionReason: reason
-          }
-        });
-      } catch (err) {
-        alert("خطأ أثناء الرفض: " + err.message);
-      } finally {
-        pendingRejectOrderId = null;
-        document.getElementById("rejectModal").classList.add("hidden");
-      }
+      await updateDoc(doc(db, ORDERS_COLLECTION, pendingRejectOrderId), {
+        status: "REJECTED",
+        verification: {
+          verifiedBy: currentUser.email,
+          verifiedAt: serverTimestamp(),
+          rejectionReason: reason
+        }
+      });
+      pendingRejectOrderId = null;
+      document.getElementById("rejectModal").classList.add("hidden");
     });
   </script>
 </body>
