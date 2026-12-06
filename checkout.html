@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>إتمام الطلب والفاتورة الإلكترونية — Beta</title>
+  <title>إتمام الطلب والفاتورة الإلكترونية — v2.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -11,8 +11,115 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; }
-    #deliveryMap { height: 220px; width: 100%; border-radius: 0.75rem; z-index: 1; }
+    :root {
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    #deliveryMap {
+      height: 220px;
+      width: 100%;
+      border-radius: 0.75rem;
+      z-index: 1;
+    }
+
+    /* حركات الدخول والانتقالات (v2.0) */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes receiptRollOut {
+      0% { opacity: 0; transform: translateY(-22px) scaleY(0.94); transform-origin: top center; }
+      100% { opacity: 1; transform: translateY(0) scaleY(1); transform-origin: top center; }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.88); }
+      70% { transform: scale(1.03); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    @keyframes sheenSweep {
+      0% { transform: translateX(120%) skewX(-20deg); }
+      100% { transform: translateX(-220%) skewX(-20deg); }
+    }
+
+    .animate-card-enter {
+      animation: fadeSlideUp 0.45s var(--ease-spring) both;
+    }
+    .animate-card-delay {
+      animation: fadeSlideUp 0.55s var(--ease-spring) 0.08s both;
+    }
+    .animate-receipt-print {
+      animation: receiptRollOut 0.55s var(--ease-spring) both;
+    }
+    .animate-pop-in {
+      animation: popIn 0.35s var(--ease-spring) both;
+    }
+    .animate-shake {
+      animation: shakeError 0.38s var(--ease-smooth);
+    }
+
+    /* أزرار v2.0 التفاعلية */
+    .btn-v2 {
+      transition: transform 0.16s var(--ease-spring), background-color 0.2s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth), border-color 0.2s var(--ease-smooth);
+    }
+    .btn-v2:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .btn-v2:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    /* لمعة زر الإرسال الرئيسي */
+    .btn-sheen {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-sheen::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+      transform: translateX(120%) skewX(-20deg);
+      pointer-events: none;
+    }
+    .btn-sheen:hover:not(:disabled)::after {
+      animation: sheenSweep 0.75s var(--ease-smooth);
+    }
+
+    /* فتح وإغلاق قسم التوصيل بانسيابية */
+    .accordion-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.35s var(--ease-spring), opacity 0.28s var(--ease-smooth), margin-top 0.35s var(--ease-spring);
+      margin-top: 0;
+    }
+    .accordion-wrap.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 1rem;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
 
     /* حافة إيصال الكاشير الحراري المشرشرة */
     .pos-receipt {
@@ -40,7 +147,13 @@
     @media print {
       .no-print { display: none !important; }
       body { background-color: #ffffff !important; }
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
       .pos-receipt {
+        opacity: 1 !important;
+        transform: none !important;
         box-shadow: none !important;
         border: 1px solid #cbd5e1 !important;
         max-width: 80mm !important;
@@ -57,25 +170,25 @@
   <div class="no-print bg-slate-900 text-slate-200 text-xs py-2.5 px-4 border-b border-slate-800">
     <div class="max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-bold">BETA</span>
+        <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded font-bold">v2.0</span>
         <span>بوابة إتمام الطلب والفوترة</span>
       </div>
       <div class="flex items-center gap-3">
-        <a href="track.html" class="text-emerald-400 hover:underline font-semibold">تتبع طلب برقم الفاتورة ↗</a>
-        <a id="topWhatsappLink" target="_blank" class="text-slate-300 hover:text-white underline">واتساب المطعم</a>
+        <a href="track.html" class="text-emerald-400 hover:underline font-semibold transition">تتبع طلب برقم الفاتورة ↗</a>
+        <a id="topWhatsappLink" target="_blank" class="text-slate-300 hover:text-white underline transition">واتساب المطعم</a>
       </div>
     </div>
   </div>
 
   <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-6">
     
-    <!-- ترويسة المتجر (تظهر في مرحلة الطلب فقط) -->
-    <header id="checkoutHeader" class="no-print flex items-center justify-between mb-6">
+    <!-- ترويسة المتجر -->
+    <header id="checkoutHeader" class="no-print flex items-center justify-between mb-6 animate-card-enter">
       <div>
         <p class="text-xs text-slate-500">الطلب من</p>
         <h1 id="storeNameDisplay" class="text-xl font-extrabold text-slate-900"></h1>
       </div>
-      <a href="menu.html" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition">
+      <a href="menu.html" class="btn-v2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200">
         ← العودة للمنيو
       </a>
     </header>
@@ -84,34 +197,38 @@
     <section id="checkoutSection" class="space-y-5">
       
       <!-- 1. تفاصيل الطلب + نوع الاستلام + الخريطة + الكوبون + الحساب -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 animate-card-enter">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <h2 class="font-bold text-base text-slate-900">1. تفاصيل الطلب والتكلفة</h2>
           
           <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-            <button type="button" id="btnTypePickup" class="px-3 py-1.5 rounded-lg bg-white shadow-2xs text-slate-900 transition">استلام من المطعم</button>
-            <button type="button" id="btnTypeDelivery" class="px-3 py-1.5 rounded-lg text-slate-500 transition">توصيل للعنوان</button>
+            <button type="button" id="btnTypePickup" class="btn-v2 px-3 py-1.5 rounded-lg bg-white shadow-2xs text-slate-900">استلام من المطعم</button>
+            <button type="button" id="btnTypeDelivery" class="btn-v2 px-3 py-1.5 rounded-lg text-slate-500">توصيل للعنوان</button>
           </div>
         </div>
 
         <div id="itemsList" class="divide-y divide-slate-100 text-sm"></div>
 
-        <!-- عنوان وخريطة التوصيل -->
-        <div id="deliveryAddressBox" class="hidden bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-sky-950">📍 موقع وعنوان التوصيل</span>
-            <button type="button" id="detectGpsBtn" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-2xs transition">
-              تحديد موقعي تلقائياً (GPS)
-            </button>
-          </div>
+        <!-- عنوان وخريطة التوصيل (تفتح بانسيابية) -->
+        <div id="deliveryAccordion" class="accordion-wrap">
+          <div class="accordion-inner">
+            <div id="deliveryAddressBox" class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-sky-950">📍 موقع وعنوان التوصيل</span>
+                <button type="button" id="detectGpsBtn" class="btn-v2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-2xs">
+                  تحديد موقعي تلقائياً (GPS)
+                </button>
+              </div>
 
-          <div id="deliveryMap"></div>
-          <p id="mapCoordsStatus" class="text-[11px] text-sky-800">اضغط على الخريطة أو اسحب الدبوس لتحديد موقع بيتك بدقة.</p>
+              <div id="deliveryMap"></div>
+              <p id="mapCoordsStatus" class="text-[11px] text-sky-800">اضغط على الخريطة أو اسحب الدبوس لتحديد موقع بيتك بدقة.</p>
 
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">وصف عنوان المنزل بالتفصيل <span class="text-rose-500">*</span></label>
-            <input type="text" id="deliveryAddressText" placeholder="مثال: حي الصليبة، الشارع الرئيسي، بناء رقم 12، طابق 3..."
-                   class="w-full bg-white rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none" />
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">وصف عنوان المنزل بالتفصيل <span class="text-rose-500">*</span></label>
+                <input type="text" id="deliveryAddressText" placeholder="مثال: حي الصليبة، الشارع الرئيسي، بناء رقم 12، طابق 3..."
+                       class="w-full bg-white rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none transition" />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -122,25 +239,25 @@
             <span class="text-[11px] font-normal text-slate-400">تظهر مباشرة لشيف المطبخ</span>
           </label>
           <textarea id="kitchenNotesInput" rows="2" placeholder="اكتب طلبك الخاص هنا... مثل: زيادة ثوم، بدون مخلل..."
-                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none resize-none"></textarea>
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none resize-none transition"></textarea>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-note="زيادة ثوم" class="note-chip text-[11px] bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full transition">+ زيادة ثوم</button>
-            <button type="button" data-note="بدون مخلل" class="note-chip text-[11px] bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full transition">+ بدون مخلل</button>
-            <button type="button" data-note="بدون بصل" class="note-chip text-[11px] bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full transition">+ بدون بصل</button>
-            <button type="button" data-note="إضافة شطة" class="note-chip text-[11px] bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full transition">+ شطة</button>
+            <button type="button" data-note="زيادة ثوم" class="btn-v2 note-chip text-[11px] bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full">+ زيادة ثوم</button>
+            <button type="button" data-note="بدون مخلل" class="btn-v2 note-chip text-[11px] bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full">+ بدون مخلل</button>
+            <button type="button" data-note="بدون بصل" class="btn-v2 note-chip text-[11px] bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full">+ بدون بصل</button>
+            <button type="button" data-note="إضافة شطة" class="btn-v2 note-chip text-[11px] bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full">+ شطة</button>
           </div>
         </div>
 
         <!-- كوبون الخصم -->
-        <div class="pt-2 border-t border-slate-100 space-y-2">
+        <div id="couponContainer" class="pt-2 border-t border-slate-100 space-y-2">
           <label class="block text-xs font-bold text-slate-700">هل لديك كوبون خصم؟</label>
           <div class="flex gap-2">
             <input type="text" id="couponCodeInput" dir="ltr" placeholder="أدخل كود الخصم هنا"
-                   class="flex-1 uppercase font-mono rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
-            <button type="button" id="applyCouponBtn" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-xs transition">
+                   class="flex-1 uppercase font-mono rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none transition" />
+            <button type="button" id="applyCouponBtn" class="btn-v2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-xs">
               تطبيق
             </button>
-            <button type="button" id="removeCouponBtn" class="hidden bg-rose-50 text-rose-600 border border-rose-200 font-bold px-3 py-2 rounded-xl text-xs">
+            <button type="button" id="removeCouponBtn" class="btn-v2 hidden bg-rose-50 text-rose-600 border border-rose-200 font-bold px-3 py-2 rounded-xl text-xs">
               إزالة
             </button>
           </div>
@@ -170,13 +287,13 @@
           </div>
           <div class="border-t border-slate-200 pt-2.5 mt-2 flex justify-between items-center text-base font-extrabold text-slate-900">
             <span>المبلغ الإجمالي النهائي</span>
-            <span id="totalDueText" class="text-emerald-700 text-lg">0 ل.س</span>
+            <span id="totalDueText" class="text-emerald-700 text-lg transition-all">0 ل.س</span>
           </div>
         </div>
       </div>
 
       <!-- 2. بيانات الزبون + طريقة الدفع -->
-      <form id="paymentForm" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+      <form id="paymentForm" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5 animate-card-delay">
         <div class="border-b border-slate-100 pb-3">
           <h2 class="font-bold text-base text-slate-900">2. بيانات التواصل وطريقة الدفع</h2>
           <p class="text-xs text-slate-500 mt-0.5">أدخل بياناتك واختر وسيلة الدفع المناسبة لك.</p>
@@ -185,11 +302,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">اسم الزبون <span class="text-rose-500">*</span></label>
-            <input type="text" id="customerNameInput" required placeholder="مثال: منار" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none" />
+            <input type="text" id="customerNameInput" required placeholder="مثال: منار" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none transition" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">رقم الجوال للتواصل <span class="text-rose-500">*</span></label>
-            <input type="tel" id="customerPhoneInput" required placeholder="09xxxxxxxx" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none" />
+            <input type="tel" id="customerPhoneInput" required placeholder="09xxxxxxxx" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none transition" />
           </div>
         </div>
 
@@ -197,9 +314,9 @@
           <label class="block text-xs font-bold text-slate-700">اختر طريقة الدفع المناسبة:</label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             
-            <button type="button" id="selectShamCashCard" class="payment-method-card text-right border-2 border-emerald-600 bg-emerald-50/40 rounded-2xl p-3.5 transition flex items-start gap-3">
-              <span class="w-5 h-5 mt-0.5 rounded-full border-2 border-emerald-600 flex items-center justify-center shrink-0">
-                <span id="dotShamCash" class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+            <button type="button" id="selectShamCashCard" class="btn-v2 payment-method-card text-right border-2 border-emerald-600 bg-emerald-50/40 rounded-2xl p-3.5 flex items-start gap-3">
+              <span class="w-5 h-5 mt-0.5 rounded-full border-2 border-emerald-600 flex items-center justify-center shrink-0 transition-colors">
+                <span id="dotShamCash" class="w-2.5 h-2.5 rounded-full bg-emerald-600 transition-transform duration-200 scale-100"></span>
               </span>
               <div>
                 <span class="font-extrabold text-sm text-slate-900 block">الدفع عبر شام كاش</span>
@@ -207,9 +324,9 @@
               </div>
             </button>
 
-            <button type="button" id="selectCodCard" class="payment-method-card text-right border-2 border-slate-200 hover:border-slate-300 bg-white rounded-2xl p-3.5 transition flex items-start gap-3">
-              <span class="w-5 h-5 mt-0.5 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0">
-                <span id="dotCod" class="w-2.5 h-2.5 rounded-full bg-transparent"></span>
+            <button type="button" id="selectCodCard" class="btn-v2 payment-method-card text-right border-2 border-slate-200 hover:border-slate-300 bg-white rounded-2xl p-3.5 flex items-start gap-3">
+              <span class="w-5 h-5 mt-0.5 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0 transition-colors">
+                <span id="dotCod" class="w-2.5 h-2.5 rounded-full bg-emerald-600 transition-transform duration-200 scale-0"></span>
               </span>
               <div>
                 <span class="font-extrabold text-sm text-slate-900 block">الدفع عند الاستلام</span>
@@ -221,14 +338,14 @@
         </div>
 
         <!-- تفاصيل شام كاش -->
-        <div id="shamCashSection" class="space-y-4">
+        <div id="shamCashSection" class="space-y-4 animate-pop-in">
           <div class="bg-gradient-to-b from-emerald-50/80 to-slate-50 border border-emerald-200 rounded-2xl p-4">
             <div class="flex flex-col sm:flex-row items-center gap-4">
               
               <div class="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-2xs shrink-0 flex flex-col items-center">
                 <img id="walletQrImg" alt="ShamCash QR" class="w-36 h-36 object-contain rounded-xl" />
                 <div id="walletQrFallback" class="hidden p-1"></div>
-                <button type="button" id="downloadQrBtn" class="mt-1.5 text-[11px] font-bold text-slate-500 hover:text-emerald-700 transition">
+                <button type="button" id="downloadQrBtn" class="btn-v2 mt-1.5 text-[11px] font-bold text-slate-500 hover:text-emerald-700">
                   حفظ صورة QR ↓
                 </button>
               </div>
@@ -245,38 +362,38 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 pt-1">
-                  <button type="button" id="copyWalletBtn" class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-xs py-2.5 px-3 rounded-xl shadow-2xs flex items-center justify-center gap-1.5 transition">
+                  <button type="button" id="copyWalletBtn" class="btn-v2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-xs py-2.5 px-3 rounded-xl shadow-2xs flex items-center justify-center gap-1.5">
                     <span id="copyWalletLabel">نسخ العنوان</span>
                   </button>
 
-                  <button type="button" id="openShamCashBtn" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-2xs flex items-center justify-center gap-1.5 transition">
+                  <button type="button" id="openShamCashBtn" class="btn-v2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-2xs flex items-center justify-center gap-1.5">
                     <span>فتح شام كاش ↗</span>
                   </button>
                 </div>
-                <p id="shamCashHint" class="hidden text-[11px] text-emerald-700 font-semibold"></p>
+                <p id="shamCashHint" class="hidden text-[11px] text-emerald-700 font-semibold animate-pop-in"></p>
               </div>
             </div>
           </div>
 
           <!-- رفع الإيصال -->
-          <div>
+          <div id="receiptUploadWrapper">
             <label class="block text-xs font-bold text-slate-700 mb-1.5">
               إيصال التحويل من شام كاش (صورة أو ملف PDF) <span class="text-rose-500">*</span>
             </label>
-            <label for="receiptFileInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/70 hover:bg-emerald-50/30 rounded-2xl p-5 cursor-pointer transition text-center">
+            <label for="receiptFileInput" id="receiptDropLabel" class="btn-v2 flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/70 hover:bg-emerald-50/30 rounded-2xl p-5 cursor-pointer text-center">
               <span class="text-2xl mb-1">📄</span>
               <span class="text-sm font-bold text-slate-800">اضغط لاختيار إيصال شام كاش</span>
               <span class="text-xs text-slate-500 mt-0.5">يدعم ملفات PDF الصادرة من شام كاش أو لقطات الشاشة</span>
               <input type="file" id="receiptFileInput" accept="image/*,application/pdf" class="hidden" />
             </label>
 
-            <div id="receiptPreviewBox" class="hidden mt-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <div id="receiptPreviewBox" class="hidden mt-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 animate-pop-in">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2 overflow-hidden">
                   <span id="receiptTypeBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0">PDF</span>
                   <span id="receiptFileName" class="text-xs font-bold text-slate-700 truncate"></span>
                 </div>
-                <button type="button" id="removeReceiptBtn" class="text-xs text-rose-600 hover:underline font-bold shrink-0">حذف</button>
+                <button type="button" id="removeReceiptBtn" class="btn-v2 text-xs text-rose-600 hover:underline font-bold shrink-0">حذف</button>
               </div>
               <img id="receiptImagePreview" class="hidden max-h-48 rounded-lg border border-slate-200 mx-auto object-contain" />
               <div id="extractedPdfInfo" class="hidden text-xs bg-white border border-emerald-200 rounded-lg p-2.5 text-slate-700 space-y-1"></div>
@@ -285,7 +402,7 @@
         </div>
 
         <!-- تفاصيل الدفع عند الاستلام -->
-        <div id="codSection" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-700 space-y-1.5">
+        <div id="codSection" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-700 space-y-1.5 animate-pop-in">
           <p class="font-extrabold text-sm text-slate-900">💵 الدفع نقداً عند الاستلام</p>
           <p>سيتم إرسال طلبك للمطبخ للمراجعة والموافقة، وستدفع المبلغ الإجمالي نقداً عند استلام الطلب.</p>
         </div>
@@ -302,9 +419,13 @@
 
         <!-- زر الإرسال -->
         <button type="submit" id="submitOrderBtn"
-                class="w-full bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-base py-3.5 px-6 rounded-2xl shadow-md shadow-emerald-600/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5">
+                class="btn-v2 btn-sheen w-full bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-base py-3.5 px-6 rounded-2xl shadow-md shadow-emerald-600/20 hover:shadow-lg hover:shadow-emerald-600/30 flex items-center justify-center gap-2.5">
+          <svg id="submitSpinner" class="hidden w-5 h-5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
           <span id="submitBtnText">إرسال</span>
-          <svg class="w-5 h-5 -scale-x-100" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <svg id="submitSendIcon" class="w-5 h-5 -scale-x-100" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
           </svg>
         </button>
@@ -317,23 +438,21 @@
     <section id="invoiceSection" class="hidden space-y-6 py-2">
 
       <!-- تنبيه مختصر يظهر فقط إذا تم رفض الطلب من المطعم -->
-      <div id="rejectedAlertBox" class="no-print hidden max-w-sm mx-auto bg-rose-50 border border-rose-300 text-rose-950 rounded-2xl p-4 text-xs space-y-2">
+      <div id="rejectedAlertBox" class="no-print hidden max-w-sm mx-auto bg-rose-50 border border-rose-300 text-rose-950 rounded-2xl p-4 text-xs space-y-2 animate-pop-in">
         <p class="font-extrabold text-sm text-rose-800">تم رفض هذا الطلب من قبل المطعم</p>
         <p id="rejectedReasonText"></p>
-        <a id="rejectedWhatsappBtn" target="_blank" class="inline-block bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl transition">
+        <a id="rejectedWhatsappBtn" target="_blank" class="btn-v2 inline-block bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl">
           اضغط هنا للتواصل عبر واتساب ↗
         </a>
       </div>
 
-      <!-- جسم الفاتورة الحرارية (POS Thermal Receipt) -->
-      <div class="pos-receipt max-w-sm mx-auto shadow-lg border-x border-slate-200 px-6 py-7 text-slate-900 space-y-4">
+      <!-- جسم الفاتورة الحرارية -->
+      <div class="pos-receipt animate-receipt-print max-w-sm mx-auto shadow-lg border-x border-slate-200 px-6 py-7 text-slate-900 space-y-4">
         
         <!-- 1. شعار المطعم في المنتصف بالأعلى -->
         <div class="flex flex-col items-center text-center space-y-2 pb-2">
-          <!-- صورة الشعار في حال تعيينها في الإعدادات -->
           <img id="invLogoImg" alt="شعار المطعم" class="hidden w-20 h-20 object-contain rounded-full border border-slate-200 p-1 bg-white" />
           
-          <!-- شعار افتراضي أنيق يظهر تلقائياً إذا لم تُرفع صورة -->
           <div id="invLogoFallback" class="w-16 h-16 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-xs">
             <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
@@ -344,7 +463,6 @@
           <p id="invStorePhone" dir="ltr" class="text-[11px] font-mono text-slate-500"></p>
         </div>
 
-        <!-- خط منقط فاصل -->
         <div class="border-t-2 border-dashed border-slate-300"></div>
 
         <!-- 2. بيانات الفاتورة والزبون -->
@@ -375,7 +493,6 @@
           </div>
         </div>
 
-        <!-- خط منقط فاصل -->
         <div class="border-t-2 border-dashed border-slate-300"></div>
 
         <!-- 3. جدول المواد -->
@@ -387,7 +504,6 @@
           <div id="invItemsBody" class="space-y-2 pt-1"></div>
         </div>
 
-        <!-- خط منقط فاصل -->
         <div class="border-t-2 border-dashed border-slate-300"></div>
 
         <!-- 4. التفصيل المالي والمجموع الإجمالي -->
@@ -415,11 +531,10 @@
           </div>
         </div>
 
-        <!-- خط منقط فاصل -->
         <div class="border-t-2 border-dashed border-slate-300"></div>
 
         <!-- 5. باركود QR الخاص بالبيجر لمتابعة الطلب -->
-        <div class="flex flex-col items-center text-center pt-1 space-y-2">
+        <div class="flex flex-col items-center text-center pt-1 space-y-2 animate-pop-in">
           <div id="invoicePagerQr" class="p-2 bg-white border border-slate-200 rounded-xl inline-block"></div>
           <div>
             <p class="text-[11px] font-bold text-slate-700">امسح الرمز لمتابعة طلبك (البيجر)</p>
@@ -429,13 +544,13 @@
 
       </div>
 
-      <!-- أزرار التحكم أسفل الفاتورة (تُخفى عند الطباعة) -->
-      <div class="no-print max-w-sm mx-auto space-y-2.5 pt-2">
+      <!-- أزرار التحكم أسفل الفاتورة -->
+      <div class="no-print max-w-sm mx-auto space-y-2.5 pt-2 animate-card-delay">
         <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition">
+          <button type="button" onclick="window.print()" class="btn-v2 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs">
             طباعة / حفظ PDF
           </button>
-          <a id="openPagerDirectBtn" href="track.html" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs text-center transition">
+          <a id="openPagerDirectBtn" href="track.html" class="btn-v2 btn-sheen bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs text-center">
             فتح البيجر المباشر ↗
           </a>
         </div>
@@ -461,20 +576,20 @@
     // ⚙️ قسم الإعدادات الافتراضية لكل مطعم (عدّل البيانات هنا بسهولة)
     // =========================================================================
     let STORE_CONFIG = {
-      storeId: "rest_041",                                        // معرّف المطعم
-      storeName: "مطعم الشام التجريبي",                           // اسم المطعم
-      storeLogo: "",                                              // رابط أو اسم ملف شعار المطعم (مثال: "logo.png")
-      whatsappPhone: "0997056205",                                // رقم واتساب التواصل الخاص بالمطعم
-      shamCashAccount: "362092ca98aed55ba1512ddcf21b7ae5",        // عنوان محفظة شام كاش
-      shamCashHolder: "منار فراس سالم",                           // اسم صاحب المحفظة
-      shamCashQrImage: "shamcash-qr.jpeg",                        // صورة باركود شام كاش
-      shamCashAppLink: "shamcash://",                             // رابط تطبيق شام كاش
-      serviceFee: 2500,                                           // رسوم الخدمة (ل.س)
-      deliveryFee: 10000,                                         // رسوم التوصيل (ل.س)
-      feeBearer: "customer",                                      // customer (على الزبون) | merchant (على المطعم)
-      enableShamCash: true,                                       // تفعيل الدفع عبر شام كاش
-      enableCOD: true,                                            // تفعيل الدفع عند الاستلام
-      autoDeleteHours: 0                                          // 0 = معطّل، أو 1 / 3 / 24 / 168 / 720
+      storeId: "rest_041",
+      storeName: "مطعم الشام التجريبي",
+      storeLogo: "",
+      whatsappPhone: "0997056205",
+      shamCashAccount: "362092ca98aed55ba1512ddcf21b7ae5",
+      shamCashHolder: "منار فراس سالم",
+      shamCashQrImage: "shamcash-qr.jpeg",
+      shamCashAppLink: "shamcash://",
+      serviceFee: 2500,
+      deliveryFee: 10000,
+      feeBearer: "customer",
+      enableShamCash: true,
+      enableCOD: true,
+      autoDeleteHours: 0
     };
     // =========================================================================
 
@@ -516,6 +631,13 @@
     let leafletMarker = null;
     let renderedQrOrderCode = null;
 
+    function triggerShake(el) {
+      if (!el) return;
+      el.classList.remove("animate-shake");
+      void el.offsetWidth;
+      el.classList.add("animate-shake");
+    }
+
     function formatSYP(num) {
       return Number(num || 0).toLocaleString("en-US") + " ل.س";
     }
@@ -546,10 +668,9 @@
       );
     }
 
-    // الخريطة للتوصيل
     function initDeliveryMap() {
       if (leafletMap) {
-        setTimeout(() => leafletMap.invalidateSize(), 150);
+        setTimeout(() => leafletMap.invalidateSize(), 260);
         return;
       }
       const defaultLat = 35.5317;
@@ -563,7 +684,7 @@
 
       const updateCoords = (lat, lng) => {
         deliveryCoords = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
-        document.getElementById("mapCoordsStatus").textContent = `تم تحديد الإحداثيات: ${deliveryCoords.lat}, ${deliveryCoords.lng}`;
+        document.getElementById("mapCoordsStatus").textContent = `✓ تم تحديد الإحداثيات: ${deliveryCoords.lat}, ${deliveryCoords.lng}`;
       };
 
       leafletMarker.on("dragend", () => {
@@ -575,6 +696,8 @@
         leafletMarker.setLatLng(e.latlng);
         updateCoords(e.latlng.lat, e.latlng.lng);
       });
+
+      setTimeout(() => leafletMap.invalidateSize(), 260);
     }
 
     document.getElementById("detectGpsBtn").addEventListener("click", () => {
@@ -605,17 +728,17 @@
       incomingOrder.orderType = type;
       const btnPickup = document.getElementById("btnTypePickup");
       const btnDelivery = document.getElementById("btnTypeDelivery");
-      const box = document.getElementById("deliveryAddressBox");
+      const accordion = document.getElementById("deliveryAccordion");
 
       if (type === "delivery") {
-        btnDelivery.className = "px-3 py-1.5 rounded-lg bg-white shadow-2xs text-slate-900 transition";
-        btnPickup.className = "px-3 py-1.5 rounded-lg text-slate-500 transition";
-        box.classList.remove("hidden");
+        btnDelivery.className = "btn-v2 px-3 py-1.5 rounded-lg bg-white shadow-2xs text-slate-900";
+        btnPickup.className = "btn-v2 px-3 py-1.5 rounded-lg text-slate-500";
+        accordion.classList.add("is-open");
         initDeliveryMap();
       } else {
-        btnPickup.className = "px-3 py-1.5 rounded-lg bg-white shadow-2xs text-slate-900 transition";
-        btnDelivery.className = "px-3 py-1.5 rounded-lg text-slate-500 transition";
-        box.classList.add("hidden");
+        btnPickup.className = "btn-v2 px-3 py-1.5 rounded-lg bg-white shadow-2xs text-slate-900";
+        btnDelivery.className = "btn-v2 px-3 py-1.5 rounded-lg text-slate-500";
+        accordion.classList.remove("is-open");
       }
       if (appliedCoupon) revalidateCouponSilently();
       renderPricing();
@@ -634,17 +757,17 @@
       const codSec = document.getElementById("codSection");
 
       if (method === "ShamCash") {
-        scCard.className = "payment-method-card text-right border-2 border-emerald-600 bg-emerald-50/40 rounded-2xl p-3.5 transition flex items-start gap-3";
-        codCard.className = "payment-method-card text-right border-2 border-slate-200 hover:border-slate-300 bg-white rounded-2xl p-3.5 transition flex items-start gap-3";
-        dotSc.className = "w-2.5 h-2.5 rounded-full bg-emerald-600";
-        dotCod.className = "w-2.5 h-2.5 rounded-full bg-transparent";
+        scCard.className = "btn-v2 payment-method-card text-right border-2 border-emerald-600 bg-emerald-50/40 rounded-2xl p-3.5 flex items-start gap-3";
+        codCard.className = "btn-v2 payment-method-card text-right border-2 border-slate-200 hover:border-slate-300 bg-white rounded-2xl p-3.5 flex items-start gap-3";
+        dotSc.classList.replace("scale-0", "scale-100");
+        dotCod.classList.replace("scale-100", "scale-0");
         scSec.classList.remove("hidden");
         codSec.classList.add("hidden");
       } else {
-        codCard.className = "payment-method-card text-right border-2 border-emerald-600 bg-emerald-50/40 rounded-2xl p-3.5 transition flex items-start gap-3";
-        scCard.className = "payment-method-card text-right border-2 border-slate-200 hover:border-slate-300 bg-white rounded-2xl p-3.5 transition flex items-start gap-3";
-        dotCod.className = "w-2.5 h-2.5 rounded-full bg-emerald-600";
-        dotSc.className = "w-2.5 h-2.5 rounded-full bg-transparent";
+        codCard.className = "btn-v2 payment-method-card text-right border-2 border-emerald-600 bg-emerald-50/40 rounded-2xl p-3.5 flex items-start gap-3";
+        scCard.className = "btn-v2 payment-method-card text-right border-2 border-slate-200 hover:border-slate-300 bg-white rounded-2xl p-3.5 flex items-start gap-3";
+        dotCod.classList.replace("scale-0", "scale-100");
+        dotSc.classList.replace("scale-100", "scale-0");
         codSec.classList.remove("hidden");
         scSec.classList.add("hidden");
       }
@@ -669,7 +792,7 @@
           (appliedCoupon.targetType === "pickup" && incomingOrder.orderType !== "pickup")) {
         appliedCoupon = null;
         document.getElementById("couponStatusMsg").textContent = "تم إلغاء الكوبون لتغيير نوع الاستلام.";
-        document.getElementById("couponStatusMsg").className = "text-xs text-amber-700";
+        document.getElementById("couponStatusMsg").className = "text-xs text-amber-700 animate-pop-in";
         document.getElementById("removeCouponBtn").classList.add("hidden");
         return;
       }
@@ -679,7 +802,11 @@
     document.getElementById("applyCouponBtn").addEventListener("click", async () => {
       const code = document.getElementById("couponCodeInput").value.trim().toUpperCase();
       const msgEl = document.getElementById("couponStatusMsg");
-      if (!code) return;
+      const container = document.getElementById("couponContainer");
+      if (!code) {
+        triggerShake(container);
+        return;
+      }
 
       msgEl.textContent = "جاري التحقق من الكوبون...";
       msgEl.className = "text-xs text-slate-500";
@@ -691,6 +818,7 @@
         if (snap.empty) {
           msgEl.textContent = "كود الخصم غير صحيح.";
           msgEl.className = "text-xs text-rose-600 font-bold";
+          triggerShake(container);
           return;
         }
 
@@ -702,37 +830,44 @@
         if (!c.active) {
           msgEl.textContent = "هذا الكوبون متوقف حالياً.";
           msgEl.className = "text-xs text-rose-600 font-bold";
+          triggerShake(container);
           return;
         }
         if (c.maxUses > 0 && (c.usedCount || 0) >= c.maxUses) {
           msgEl.textContent = "انتهى الحد الأقصى لعدد مستخدمي هذا الكوبون.";
           msgEl.className = "text-xs text-rose-600 font-bold";
+          triggerShake(container);
           return;
         }
         if (c.minSubtotal > 0 && subtotal < c.minSubtotal) {
           msgEl.textContent = `الحد الأدنى لهذا الكوبون ${formatSYP(c.minSubtotal)}.`;
           msgEl.className = "text-xs text-rose-600 font-bold";
+          triggerShake(container);
           return;
         }
         if (c.targetType === "delivery" && incomingOrder.orderType !== "delivery") {
           msgEl.textContent = "هذا الكوبون صالح لطلبات التوصيل فقط.";
           msgEl.className = "text-xs text-rose-600 font-bold";
+          triggerShake(container);
           return;
         }
         if (c.targetType === "pickup" && incomingOrder.orderType !== "pickup") {
           msgEl.textContent = "هذا الكوبون صالح لطلبات الاستلام فقط.";
           msgEl.className = "text-xs text-rose-600 font-bold";
+          triggerShake(container);
           return;
         }
         if (c.targetType === "phone") {
           if (!customerPhone) {
             msgEl.textContent = "أدخل رقم جوالك في الأسفل أولاً للتحقق من الكوبون.";
             msgEl.className = "text-xs text-amber-700 font-bold";
+            triggerShake(document.getElementById("customerPhoneInput"));
             return;
           }
           if (normalizePhone(c.targetPhone) !== customerPhone) {
             msgEl.textContent = "هذا الكوبون مخصص لرقم جوال آخر.";
             msgEl.className = "text-xs text-rose-600 font-bold";
+            triggerShake(container);
             return;
           }
         }
@@ -740,7 +875,7 @@
         const discount = computeDiscountAmount(c, subtotal);
         appliedCoupon = { ...c, calculatedDiscount: discount };
         msgEl.textContent = `✓ تم تطبيق الكوبون (${c.code}) بخصم ${formatSYP(discount)}`;
-        msgEl.className = "text-xs text-emerald-700 font-bold";
+        msgEl.className = "text-xs text-emerald-700 font-bold animate-pop-in";
         document.getElementById("removeCouponBtn").classList.remove("hidden");
         renderPricing();
       } catch (err) {
@@ -797,14 +932,21 @@
         const current = input.value.trim();
         if (!current) input.value = note;
         else if (!current.includes(note)) input.value = `${current}، ${note}`;
+        chip.classList.add("bg-emerald-100", "text-emerald-800", "border-emerald-300");
+        setTimeout(() => chip.classList.remove("bg-emerald-100", "text-emerald-800", "border-emerald-300"), 450);
       });
     });
 
     async function copyWalletAddress() {
       await navigator.clipboard.writeText(STORE_CONFIG.shamCashAccount);
+      const btn = document.getElementById("copyWalletBtn");
       const label = document.getElementById("copyWalletLabel");
       label.textContent = "تم النسخ ✓";
-      setTimeout(() => label.textContent = "نسخ العنوان", 2200);
+      btn.classList.add("border-emerald-500", "text-emerald-700", "bg-emerald-50");
+      setTimeout(() => {
+        label.textContent = "نسخ العنوان";
+        btn.classList.remove("border-emerald-500", "text-emerald-700", "bg-emerald-50");
+      }, 2200);
     }
 
     document.getElementById("copyWalletBtn").addEventListener("click", copyWalletAddress);
@@ -966,7 +1108,10 @@
         discountRow.classList.add("hidden");
       }
 
-      document.getElementById("totalDueText").textContent = formatSYP(p.totalDue);
+      const totalEl = document.getElementById("totalDueText");
+      totalEl.textContent = formatSYP(p.totalDue);
+      totalEl.classList.add("scale-105");
+      setTimeout(() => totalEl.classList.remove("scale-105"), 200);
     }
 
     function renderCheckout() {
@@ -1002,22 +1147,33 @@
       e.preventDefault();
 
       if (incomingOrder.orderType === "delivery") {
-        const addr = document.getElementById("deliveryAddressText").value.trim();
-        if (!addr) {
-          alert("يرجى كتابة وصف عنوان التوصيل بالتفصيل.");
+        const addrInput = document.getElementById("deliveryAddressText");
+        if (!addrInput.value.trim()) {
+          addrInput.classList.add("border-rose-500");
+          triggerShake(document.getElementById("deliveryAddressBox"));
+          addrInput.focus();
           return;
         }
+        addrInput.classList.remove("border-rose-500");
       }
 
       if (selectedPaymentMethod === "ShamCash" && !uploadedReceipt) {
-        alert("يرجى إرفاق صورة أو ملف PDF لإيصال التحويل من شام كاش أولاً.");
+        const dropLabel = document.getElementById("receiptDropLabel");
+        dropLabel.classList.add("border-rose-500", "bg-rose-50/40");
+        triggerShake(document.getElementById("receiptUploadWrapper"));
+        setTimeout(() => dropLabel.classList.remove("border-rose-500", "bg-rose-50/40"), 1500);
         return;
       }
 
       const btn = document.getElementById("submitOrderBtn");
       const btnText = document.getElementById("submitBtnText");
+      const spinner = document.getElementById("submitSpinner");
+      const sendIcon = document.getElementById("submitSendIcon");
+
       btn.disabled = true;
-      btn.classList.add("opacity-75");
+      btn.classList.add("opacity-85", "cursor-not-allowed");
+      spinner.classList.remove("hidden");
+      sendIcon.classList.add("hidden");
       btnText.textContent = "جاري الإرسال...";
 
       const p = calculatePricing();
@@ -1098,7 +1254,9 @@
       } catch (err) {
         alert("تعذر إرسال الطلب:\n" + (err.message || err));
         btn.disabled = false;
-        btn.classList.remove("opacity-75");
+        btn.classList.remove("opacity-85", "cursor-not-allowed");
+        spinner.classList.add("hidden");
+        sendIcon.classList.remove("hidden");
         btnText.textContent = "إرسال";
       }
     });
@@ -1108,6 +1266,7 @@
       document.getElementById("checkoutSection").classList.add("hidden");
       document.getElementById("checkoutHeader").classList.add("hidden");
       document.getElementById("invoiceSection").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
 
       onSnapshot(doc(db, ORDERS_COLLECTION, orderId), (snap) => {
         if (!snap.exists()) return;
@@ -1119,7 +1278,6 @@
       const storePhone = data.whatsappPhone || STORE_CONFIG.whatsappPhone;
       const logoUrl = data.storeLogo || STORE_CONFIG.storeLogo;
 
-      // شعار المطعم في المنتصف بالأعلى
       const logoImg = document.getElementById("invLogoImg");
       const logoFallback = document.getElementById("invLogoFallback");
       if (logoUrl) {
@@ -1145,7 +1303,6 @@
       document.getElementById("invCustomerLine").textContent = `${data.customer?.name || "-"} (${data.customer?.phone || ""})`;
       document.getElementById("invPaymentLine").textContent = data.payment?.method === "COD" ? "نقداً عند الاستلام" : "شام كاش";
 
-      // عنوان التوصيل إن وجد
       const addrRow = document.getElementById("invAddressRow");
       if (data.orderType === "delivery" && data.deliveryInfo?.addressText) {
         addrRow.classList.remove("hidden");
@@ -1154,7 +1311,6 @@
         addrRow.classList.add("hidden");
       }
 
-      // ملاحظات المطبخ إن وجدت
       const notesRow = document.getElementById("invNotesRow");
       if (data.kitchenNotes) {
         notesRow.classList.remove("hidden");
@@ -1163,7 +1319,6 @@
         notesRow.classList.add("hidden");
       }
 
-      // جدول المواد على نمط POS
       document.getElementById("invItemsBody").innerHTML = (data.items || []).map(item => `
         <div class="flex justify-between items-start gap-2">
           <span class="font-semibold text-slate-800">${item.name} <span dir="ltr" class="font-mono text-[11px] text-slate-500">×${item.qty}</span></span>
@@ -1171,7 +1326,6 @@
         </div>
       `).join("");
 
-      // التفصيل المالي
       document.getElementById("invSubtotal").textContent = formatSYP(data.pricing?.subtotal);
 
       const delRow = document.getElementById("invDeliveryRow");
@@ -1198,7 +1352,6 @@
 
       document.getElementById("invTotal").textContent = formatSYP(data.pricing?.totalDue);
 
-      // توليد باركود QR الخاص بالبيجر لهذه الفاتورة تحديداً
       const pagerUrl = new URL(`track.html?order=${encodeURIComponent(data.orderNumber)}`, window.location.href).href;
       document.getElementById("invQrCodeText").textContent = data.orderNumber;
       document.getElementById("openPagerDirectBtn").href = `track.html?order=${encodeURIComponent(data.orderNumber)}`;
@@ -1217,7 +1370,6 @@
         renderedQrOrderCode = data.orderNumber;
       }
 
-      // روابط الواتساب وتنبيه الرفض المختصر إن وجد
       document.getElementById("invWhatsappSupportBtn").href = buildWhatsAppUrl(
         storePhone,
         `مرحباً، أود الاستفسار عن طلبي رقم ${data.orderNumber}.`
@@ -1237,7 +1389,6 @@
       }
     }
 
-    // التهيئة
     (async function init() {
       const params = new URLSearchParams(window.location.search);
       if (params.get("orderId")) {
